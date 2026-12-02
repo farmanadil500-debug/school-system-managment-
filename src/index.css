@@ -39,103 +39,9 @@ nav,
 }
 
 /* Universal Dark Theme Overrides for high-contrast crisp UI */
-html.dark .bg-white:not(.pure-white-paper):not(.challan-sheet):not(.challan-sheet *) {
+html.dark .bg-white:not(.pure-white-paper):not(.pure-white-paper *):not(.challan-sheet):not(.challan-sheet *) {
   background-color: #0f172a !important;
   /* slate-900 */
-}
-
-/* Force Challan & Printable Documents to ALWAYS remain crisp white paper with jet black text */
-.pure-white-paper,
-.challan-sheet {
-  background-color: #ffffff !important;
-  color: #000000 !important;
-}
-
-.pure-white-paper .bg-white,
-.challan-sheet .bg-white {
-  background-color: #ffffff !important;
-}
-
-.challan-sheet .bg-slate-50,
-.pure-white-paper .bg-slate-50,
-.challan-sheet .bg-neutral-50,
-.pure-white-paper .bg-neutral-50 {
-  background-color: #f8fafc !important;
-}
-
-.challan-sheet .bg-slate-100,
-.pure-white-paper .bg-slate-100,
-.challan-sheet .bg-neutral-100,
-.pure-white-paper .bg-neutral-100 {
-  background-color: #f1f5f9 !important;
-}
-
-.challan-sheet .text-slate-500,
-.pure-white-paper .text-slate-500,
-.challan-sheet .text-neutral-500,
-.pure-white-paper .text-neutral-500 {
-  color: #64748b !important;
-}
-
-.challan-sheet .text-slate-600,
-.pure-white-paper .text-slate-600,
-.challan-sheet .text-neutral-600,
-.pure-white-paper .text-neutral-600 {
-  color: #475569 !important;
-}
-
-.challan-sheet .text-slate-700,
-.pure-white-paper .text-slate-700,
-.challan-sheet .text-neutral-700,
-.pure-white-paper .text-neutral-700 {
-  color: #334155 !important;
-}
-
-.challan-sheet .text-slate-800,
-.pure-white-paper .text-slate-800,
-.challan-sheet .text-neutral-800,
-.pure-white-paper .text-neutral-800,
-.challan-sheet .text-slate-900,
-.pure-white-paper .text-slate-900,
-.challan-sheet .text-neutral-900,
-.pure-white-paper .text-neutral-900 {
-  color: #0f172a !important;
-}
-
-.challan-sheet .border-slate-100,
-.pure-white-paper .border-slate-100 {
-  border-color: #f1f5f9 !important;
-}
-
-.challan-sheet .border-slate-200,
-.pure-white-paper .border-slate-200,
-.challan-sheet .border-neutral-200,
-.pure-white-paper .border-neutral-200 {
-  border-color: #e2e8f0 !important;
-}
-
-.challan-sheet .border-slate-300,
-.pure-white-paper .border-slate-300,
-.challan-sheet .border-neutral-300,
-.pure-white-paper .border-neutral-300 {
-  border-color: #cbd5e1 !important;
-}
-
-.challan-sheet .border-slate-400,
-.pure-white-paper .border-slate-400 {
-  border-color: #94a3b8 !important;
-}
-
-.challan-sheet .border-slate-700,
-.pure-white-paper .border-slate-700,
-.challan-sheet .border-slate-800,
-.pure-white-paper .border-slate-800 {
-  border-color: #334155 !important;
-}
-
-.challan-sheet .border-black,
-.pure-white-paper .border-black {
-  border-color: #0f172a !important;
 }
 
 html.dark .bg-slate-50 {
@@ -235,6 +141,228 @@ html.dark table tbody tr:hover {
   background-color: rgba(30, 41, 59, 0.6) !important;
 }
 
+/* Force Challan & Printable Documents to ALWAYS remain crisp white paper with dark readable text (must come AFTER html.dark rules with higher specificity) */
+html .pure-white-paper,
+html.dark .pure-white-paper,
+html .challan-sheet,
+html.dark .challan-sheet {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  color-scheme: light !important;
+}
+
+html .pure-white-paper h1,
+html .pure-white-paper h2,
+html .pure-white-paper h3,
+html .pure-white-paper h4,
+html .challan-sheet h1,
+html .challan-sheet h2,
+html .challan-sheet h3,
+html .challan-sheet h4,
+html.dark .pure-white-paper h1,
+html.dark .pure-white-paper h2,
+html.dark .pure-white-paper h3,
+html.dark .pure-white-paper h4,
+html.dark .challan-sheet h1,
+html.dark .challan-sheet h2,
+html.dark .challan-sheet h3,
+html.dark .challan-sheet h4 {
+  color: #0f172a !important;
+}
+
+html .pure-white-paper .bg-white,
+html .challan-sheet .bg-white,
+html.dark .pure-white-paper .bg-white,
+html.dark .challan-sheet .bg-white {
+  background-color: #ffffff !important;
+}
+
+html .challan-sheet .bg-slate-50,
+html .pure-white-paper .bg-slate-50,
+html .challan-sheet .bg-slate-50\/70,
+html .pure-white-paper .bg-slate-50\/70,
+html .challan-sheet .bg-slate-50\/80,
+html .pure-white-paper .bg-slate-50\/80,
+html .challan-sheet .bg-neutral-50,
+html .pure-white-paper .bg-neutral-50,
+html.dark .challan-sheet .bg-slate-50,
+html.dark .pure-white-paper .bg-slate-50,
+html.dark .challan-sheet .bg-slate-50\/70,
+html.dark .pure-white-paper .bg-slate-50\/70,
+html.dark .challan-sheet .bg-slate-50\/80,
+html.dark .pure-white-paper .bg-slate-50\/80,
+html.dark .challan-sheet .bg-neutral-50,
+html.dark .pure-white-paper .bg-neutral-50 {
+  background-color: #f8fafc !important;
+}
+
+html .challan-sheet .bg-slate-100,
+html .pure-white-paper .bg-slate-100,
+html .challan-sheet .bg-slate-100\/90,
+html .pure-white-paper .bg-slate-100\/90,
+html .challan-sheet .bg-neutral-100,
+html .pure-white-paper .bg-neutral-100,
+html.dark .challan-sheet .bg-slate-100,
+html.dark .pure-white-paper .bg-slate-100,
+html.dark .challan-sheet .bg-slate-100\/90,
+html.dark .pure-white-paper .bg-slate-100\/90,
+html.dark .challan-sheet .bg-neutral-100,
+html.dark .pure-white-paper .bg-neutral-100 {
+  background-color: #f1f5f9 !important;
+}
+
+html .challan-sheet .text-slate-400,
+html .pure-white-paper .text-slate-400,
+html .challan-sheet .text-slate-500,
+html .pure-white-paper .text-slate-500,
+html .challan-sheet .text-neutral-500,
+html .pure-white-paper .text-neutral-500,
+html.dark .challan-sheet .text-slate-400,
+html.dark .pure-white-paper .text-slate-400,
+html.dark .challan-sheet .text-slate-500,
+html.dark .pure-white-paper .text-slate-500,
+html.dark .challan-sheet .text-neutral-500,
+html.dark .pure-white-paper .text-neutral-500 {
+  color: #475569 !important;
+}
+
+html .challan-sheet .text-slate-600,
+html .pure-white-paper .text-slate-600,
+html .challan-sheet .text-neutral-600,
+html .pure-white-paper .text-neutral-600,
+html.dark .challan-sheet .text-slate-600,
+html.dark .pure-white-paper .text-slate-600,
+html.dark .challan-sheet .text-neutral-600,
+html.dark .pure-white-paper .text-neutral-600 {
+  color: #334155 !important;
+}
+
+html .challan-sheet .text-slate-700,
+html .pure-white-paper .text-slate-700,
+html .challan-sheet .text-neutral-700,
+html .pure-white-paper .text-neutral-700,
+html.dark .challan-sheet .text-slate-700,
+html.dark .pure-white-paper .text-slate-700,
+html.dark .challan-sheet .text-neutral-700,
+html.dark .pure-white-paper .text-neutral-700 {
+  color: #1e293b !important;
+}
+
+html .challan-sheet .text-slate-800,
+html .pure-white-paper .text-slate-800,
+html .challan-sheet .text-neutral-800,
+html .pure-white-paper .text-neutral-800,
+html .challan-sheet .text-slate-900,
+html .pure-white-paper .text-slate-900,
+html .challan-sheet .text-neutral-900,
+html .pure-white-paper .text-neutral-900,
+html.dark .challan-sheet .text-slate-800,
+html.dark .pure-white-paper .text-slate-800,
+html.dark .challan-sheet .text-neutral-800,
+html.dark .pure-white-paper .text-neutral-800,
+html.dark .challan-sheet .text-slate-900,
+html.dark .pure-white-paper .text-slate-900,
+html.dark .challan-sheet .text-neutral-900,
+html.dark .pure-white-paper .text-neutral-900 {
+  color: #0f172a !important;
+}
+
+html .challan-sheet .text-emerald-700,
+html .pure-white-paper .text-emerald-700,
+html.dark .challan-sheet .text-emerald-700,
+html.dark .pure-white-paper .text-emerald-700 {
+  color: #047857 !important;
+}
+
+html .challan-sheet .text-amber-700,
+html .pure-white-paper .text-amber-700,
+html.dark .challan-sheet .text-amber-700,
+html.dark .pure-white-paper .text-amber-700 {
+  color: #b45309 !important;
+}
+
+html .challan-sheet .border-slate-100,
+html .pure-white-paper .border-slate-100,
+html.dark .challan-sheet .border-slate-100,
+html.dark .pure-white-paper .border-slate-100 {
+  border-color: #f1f5f9 !important;
+}
+
+html .challan-sheet .border-slate-200,
+html .pure-white-paper .border-slate-200,
+html .challan-sheet .border-neutral-200,
+html .pure-white-paper .border-neutral-200,
+html.dark .challan-sheet .border-slate-200,
+html.dark .pure-white-paper .border-slate-200,
+html.dark .challan-sheet .border-neutral-200,
+html.dark .pure-white-paper .border-neutral-200 {
+  border-color: #e2e8f0 !important;
+}
+
+html .challan-sheet .border-slate-300,
+html .pure-white-paper .border-slate-300,
+html .challan-sheet .border-neutral-300,
+html .pure-white-paper .border-neutral-300,
+html.dark .challan-sheet .border-slate-300,
+html.dark .pure-white-paper .border-slate-300,
+html.dark .challan-sheet .border-neutral-300,
+html.dark .pure-white-paper .border-neutral-300 {
+  border-color: #cbd5e1 !important;
+}
+
+html .challan-sheet .border-slate-400,
+html .pure-white-paper .border-slate-400,
+html.dark .challan-sheet .border-slate-400,
+html.dark .pure-white-paper .border-slate-400 {
+  border-color: #94a3b8 !important;
+}
+
+html .challan-sheet .border-slate-500,
+html .pure-white-paper .border-slate-500,
+html.dark .challan-sheet .border-slate-500,
+html.dark .pure-white-paper .border-slate-500 {
+  border-color: #64748b !important;
+}
+
+html .challan-sheet .border-slate-700,
+html .pure-white-paper .border-slate-700,
+html .challan-sheet .border-slate-800,
+html .pure-white-paper .border-slate-800,
+html.dark .challan-sheet .border-slate-700,
+html.dark .pure-white-paper .border-slate-700,
+html.dark .challan-sheet .border-slate-800,
+html.dark .pure-white-paper .border-slate-800 {
+  border-color: #475569 !important;
+}
+
+html .challan-sheet .border-black,
+html .pure-white-paper .border-black,
+html.dark .challan-sheet .border-black,
+html.dark .pure-white-paper .border-black {
+  border-color: #0f172a !important;
+}
+
+html .challan-sheet .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html .pure-white-paper .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .challan-sheet .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .pure-white-paper .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e2e8f0 !important;
+}
+
+html .challan-sheet .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+html .pure-white-paper .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+html.dark .challan-sheet .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+html.dark .pure-white-paper .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #cbd5e1 !important;
+}
+
+html .challan-sheet tbody tr:hover,
+html .pure-white-paper tbody tr:hover,
+html.dark .challan-sheet tbody tr:hover,
+html.dark .pure-white-paper tbody tr:hover {
+  background-color: transparent !important;
+}
+
 @layer components {
   .card {
     @apply rounded-2xl border border-slate-200 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900;
@@ -321,8 +449,11 @@ html.dark table tbody tr:hover {
   }
 
   html,
-  body {
+  body,
+  html.dark,
+  html.dark body {
     background: #ffffff !important;
+    background-color: #ffffff !important;
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;

@@ -38,62 +38,62 @@ function ChallanSlip({
 
   return (
     <div
-      style={{ backgroundColor: "#ffffff", color: "#000000" }}
-      className="challan-sheet pure-white-paper min-w-0 w-full flex flex-col justify-between border border-slate-400 bg-white p-2 sm:p-2.5 text-[8.5px] leading-tight text-slate-900 shadow-sm print:shadow-none print:border-slate-500 break-inside-avoid box-sizing:border-box"
+      style={{ backgroundColor: "#ffffff", color: "#0f172a" }}
+      className="challan-sheet pure-white-paper box-border min-w-0 w-full flex flex-col justify-between border border-slate-400 bg-white p-2.5 text-[9.5px] leading-snug text-slate-900 shadow-sm print:shadow-none print:border-slate-500 break-inside-avoid"
     >
       <div>
         {/* Institutional Bank Header */}
         <div className="border-b border-slate-200 pb-1.5 text-center">
           <div className="flex items-center justify-center gap-1.5 mb-0.5">
-            <School className="h-3.5 w-3.5 text-slate-800 shrink-0" />
-            <h2 className="font-extrabold text-[11px] sm:text-xs tracking-tight uppercase font-serif text-slate-900 whitespace-nowrap">
+            <School className="h-4 w-4 text-slate-900 shrink-0" />
+            <h2 className="font-extrabold text-[11.5px] sm:text-xs tracking-tight uppercase font-serif text-slate-900 whitespace-nowrap">
               Apex International School
             </h2>
           </div>
-          <p className="text-[7.5px] text-slate-500 tracking-tight leading-none">
+          <p className="text-[8.5px] text-slate-600 tracking-tight leading-tight">
             Main Campus, Gulberg III, Lahore · Tel: (042) 3578-9000
           </p>
-          <div className="mt-1 border border-slate-200 bg-slate-50/80 py-0.5 px-1 text-[7.5px] font-semibold text-slate-700 flex items-center justify-center gap-1 rounded-sm">
-            <Building2 className="h-2.5 w-2.5 shrink-0 text-slate-600" />
+          <div className="mt-1 border border-slate-200 bg-slate-50/80 py-0.5 px-1.5 text-[8.5px] font-semibold text-slate-800 flex items-center justify-center gap-1 rounded-sm">
+            <Building2 className="h-3 w-3 shrink-0 text-slate-700" />
             <span className="truncate">Meezan Bank Ltd · A/C: 0102-0100456789</span>
           </div>
 
           {/* Copy Identification Tag */}
-          <div className="mt-1 flex justify-center">
-            <span className="border border-slate-200 bg-slate-100/90 px-2.5 py-0.5 text-[8.5px] font-black uppercase tracking-wider text-slate-800 rounded-sm">
+          <div className="mt-1.5 flex justify-center">
+            <span className="border border-slate-300 bg-slate-100/90 px-3 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-900 rounded-sm">
               [ {type} ]
             </span>
           </div>
         </div>
 
         {/* Challan Metadata Table Grid (Fixed Layout & Light Borders) */}
-        <table className="w-full mt-1 border border-slate-200 text-[8px] table-fixed">
+        <table className="w-full mt-1.5 border border-slate-300 text-[8.5px] table-fixed">
           <tbody>
             <tr className="border-b border-slate-200 bg-slate-50/70">
-              <td className="w-[24%] px-1 py-0.5 border-r border-slate-200 font-medium text-slate-500 truncate">
+              <td className="w-[24%] px-1.5 py-0.5 border-r border-slate-200 font-semibold text-slate-600 truncate">
                 Challan No:
               </td>
-              <td className="w-[32%] px-1 py-0.5 border-r border-slate-200 font-bold font-mono text-slate-900 truncate">
+              <td className="w-[32%] px-1.5 py-0.5 border-r border-slate-200 font-bold font-mono text-slate-900 truncate">
                 {challan.voucherNo}
               </td>
-              <td className="w-[16%] px-1 py-0.5 border-r border-slate-200 font-medium text-slate-500 truncate">
+              <td className="w-[16%] px-1.5 py-0.5 border-r border-slate-200 font-semibold text-slate-600 truncate">
                 Month:
               </td>
-              <td className="w-[28%] px-1 py-0.5 font-bold text-slate-900 truncate">
+              <td className="w-[28%] px-1.5 py-0.5 font-bold text-slate-900 truncate">
                 {monthName}
               </td>
             </tr>
             <tr>
-              <td className="px-1 py-0.5 border-r border-slate-200 font-medium text-slate-500 truncate">
+              <td className="px-1.5 py-0.5 border-r border-slate-200 font-semibold text-slate-600 truncate">
                 Issue Date:
               </td>
-              <td className="px-1 py-0.5 border-r border-slate-200 font-mono text-slate-800 truncate">
+              <td className="px-1.5 py-0.5 border-r border-slate-200 font-mono font-medium text-slate-900 truncate">
                 {formattedIssueDate}
               </td>
-              <td className="px-1 py-0.5 border-r border-slate-200 font-medium text-slate-500 truncate">
+              <td className="px-1.5 py-0.5 border-r border-slate-200 font-semibold text-slate-600 truncate">
                 Due Date:
               </td>
-              <td className="px-1 py-0.5 font-bold font-mono text-slate-900 truncate">
+              <td className="px-1.5 py-0.5 font-bold font-mono text-slate-900 truncate">
                 {formattedDueDate}
               </td>
             </tr>
@@ -101,41 +101,41 @@ function ChallanSlip({
         </table>
 
         {/* Student Information Grid (Fixed Layout & Light Borders) */}
-        <table className="w-full mt-1 border border-slate-200 text-[8px] table-fixed">
+        <table className="w-full mt-1.5 border border-slate-300 text-[8.5px] table-fixed">
           <tbody>
             <tr className="border-b border-slate-200">
-              <td className="w-[26%] px-1 py-0.5 text-slate-500 font-medium">Student Name:</td>
-              <td className="w-[74%] px-1 py-0.5 font-bold text-slate-900 uppercase truncate" colSpan="3">
+              <td className="w-[27%] px-1.5 py-0.5 text-slate-600 font-semibold">Student Name:</td>
+              <td className="w-[73%] px-1.5 py-0.5 font-bold text-slate-900 uppercase truncate" colSpan="3">
                 {challan.studentName}
               </td>
             </tr>
             <tr className="border-b border-slate-200">
-              <td className="px-1 py-0.5 text-slate-500 font-medium">Father / Guard:</td>
-              <td className="px-1 py-0.5 font-semibold text-slate-800 truncate" colSpan="3">
+              <td className="px-1.5 py-0.5 text-slate-600 font-semibold">Father / Guard:</td>
+              <td className="px-1.5 py-0.5 font-semibold text-slate-900 truncate" colSpan="3">
                 {challan.guardianName || "—"}
               </td>
             </tr>
             <tr className="border-b border-slate-200">
-              <td className="w-[26%] px-1 py-0.5 text-slate-500 font-medium">Admission No:</td>
-              <td className="w-[34%] px-1 py-0.5 font-mono font-bold text-slate-900 truncate">
+              <td className="w-[27%] px-1.5 py-0.5 text-slate-600 font-semibold">Admission No:</td>
+              <td className="w-[33%] px-1.5 py-0.5 font-mono font-bold text-slate-900 truncate">
                 {challan.admissionNo}
               </td>
-              <td className="w-[16%] px-1 py-0.5 text-slate-500 font-medium border-l border-slate-200">
+              <td className="w-[16%] px-1.5 py-0.5 text-slate-600 font-semibold border-l border-slate-200">
                 Roll No:
               </td>
-              <td className="w-[24%] px-1 py-0.5 font-mono font-bold text-slate-900 truncate">
+              <td className="w-[24%] px-1.5 py-0.5 font-mono font-bold text-slate-900 truncate">
                 {challan.rollNo || "—"}
               </td>
             </tr>
             <tr>
-              <td className="px-1 py-0.5 text-slate-500 font-medium">Class:</td>
-              <td className="px-1 py-0.5 font-semibold text-slate-800 truncate">
+              <td className="px-1.5 py-0.5 text-slate-600 font-semibold">Class:</td>
+              <td className="px-1.5 py-0.5 font-semibold text-slate-900 truncate">
                 {challan.className}
               </td>
-              <td className="px-1 py-0.5 text-slate-500 font-medium border-l border-slate-200">
+              <td className="px-1.5 py-0.5 text-slate-600 font-semibold border-l border-slate-200">
                 Section:
               </td>
-              <td className="px-1 py-0.5 font-semibold text-slate-800 truncate">
+              <td className="px-1.5 py-0.5 font-semibold text-slate-900 truncate">
                 {challan.sectionName || "A"}
               </td>
             </tr>
@@ -143,47 +143,47 @@ function ChallanSlip({
         </table>
 
         {/* Fee Particulars Table */}
-        <div className="mt-1">
-          <table className="w-full border border-slate-200 text-[8px] table-fixed">
+        <div className="mt-1.5">
+          <table className="w-full border border-slate-300 text-[8.5px] table-fixed">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 font-bold text-slate-800">
-                <th className="w-5 px-1 py-0.5 text-center border-r border-slate-200">#</th>
+              <tr className="border-b border-slate-200 bg-slate-50/80 font-bold text-slate-900">
+                <th className="w-6 px-1 py-0.5 text-center border-r border-slate-200">#</th>
                 <th className="px-1.5 py-0.5 text-left border-r border-slate-200">Fee Particulars</th>
-                <th className="w-16 px-1 py-0.5 text-right">Amount (Rs.)</th>
+                <th className="w-20 px-1.5 py-0.5 text-right">Amount (Rs.)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-mono">
               {breakdownItems.map((item, idx) => (
                 <tr key={idx}>
-                  <td className="px-1 py-0.5 text-center border-r border-slate-200 text-slate-400">
+                  <td className="px-1 py-0.5 text-center border-r border-slate-200 text-slate-600">
                     {idx + 1}
                   </td>
-                  <td className="px-1.5 py-0.5 border-r border-slate-200 font-sans text-slate-800 truncate">
+                  <td className="px-1.5 py-0.5 border-r border-slate-200 font-sans font-medium text-slate-900 truncate">
                     {item.name}
                   </td>
-                  <td className="px-1 py-0.5 text-right font-medium text-slate-900">
+                  <td className="px-1.5 py-0.5 text-right font-semibold text-slate-900">
                     {formatPKR(item.amount)}
                   </td>
                 </tr>
               ))}
               {challan.fine > 0 && (
                 <tr>
-                  <td className="px-1 py-0.5 text-center border-r border-slate-200 text-amber-600 font-bold">!</td>
-                  <td className="px-1.5 py-0.5 border-r border-slate-200 font-sans text-slate-800 truncate">
+                  <td className="px-1 py-0.5 text-center border-r border-slate-200 text-amber-700 font-bold">!</td>
+                  <td className="px-1.5 py-0.5 border-r border-slate-200 font-sans font-medium text-slate-900 truncate">
                     Previous Arrears / Late Fine
                   </td>
-                  <td className="px-1 py-0.5 text-right font-medium text-slate-900">
+                  <td className="px-1.5 py-0.5 text-right font-semibold text-slate-900">
                     {formatPKR(challan.fine)}
                   </td>
                 </tr>
               )}
               {challan.discount > 0 && (
                 <tr>
-                  <td className="px-1 py-0.5 text-center border-r border-slate-200 text-emerald-600 font-bold">-</td>
-                  <td className="px-1.5 py-0.5 border-r border-slate-200 font-sans text-slate-800 truncate">
+                  <td className="px-1 py-0.5 text-center border-r border-slate-200 text-emerald-700 font-bold">-</td>
+                  <td className="px-1.5 py-0.5 border-r border-slate-200 font-sans font-medium text-slate-900 truncate">
                     Fee Concession / Discount
                   </td>
-                  <td className="px-1 py-0.5 text-right font-medium text-emerald-700">
+                  <td className="px-1.5 py-0.5 text-right font-semibold text-emerald-700">
                     -{formatPKR(challan.discount)}
                   </td>
                 </tr>
@@ -192,16 +192,16 @@ function ChallanSlip({
           </table>
 
           {/* Totals Summary Box */}
-          <div className="mt-1 border border-slate-200 font-mono text-[8px]">
-            <div className="flex justify-between items-center px-1.5 py-0.5 bg-slate-50/80 font-bold border-b border-slate-200">
-              <span className="text-slate-800">Payable within Due Date:</span>
-              <span className="text-[9.5px] font-black text-slate-900">Rs. {formatPKR(challan.total)}</span>
+          <div className="mt-1.5 border border-slate-300 font-mono text-[8.5px]">
+            <div className="flex justify-between items-center px-1.5 py-1 bg-slate-50/80 font-bold border-b border-slate-200">
+              <span className="text-slate-900">Payable within Due Date:</span>
+              <span className="text-[10.5px] font-black text-slate-900">Rs. {formatPKR(challan.total)}</span>
             </div>
-            <div className="flex justify-between items-center px-1.5 py-0.5 border-b border-slate-100 text-[7px] text-slate-500">
+            <div className="flex justify-between items-center px-1.5 py-0.5 border-b border-slate-200 text-[8px] text-slate-700">
               <span>Late Fee Surcharge (After Due Date):</span>
               <span>Rs. {formatPKR(lateFee)}</span>
             </div>
-            <div className="flex justify-between items-center px-1.5 py-0.5 font-bold bg-white text-slate-800">
+            <div className="flex justify-between items-center px-1.5 py-1 font-bold bg-white text-slate-900">
               <span>Payable after Due Date:</span>
               <span>Rs. {formatPKR(totalAfterDue)}</span>
             </div>
@@ -209,12 +209,12 @@ function ChallanSlip({
         </div>
 
         {/* Payment Status Notice / Stamp Box */}
-        <div className="mt-1 border border-slate-200 p-0.5 text-center font-bold text-[7.5px] bg-slate-50/70 rounded-sm">
+        <div className="mt-1.5 border border-slate-300 py-1 px-1.5 text-center font-bold text-[8.5px] bg-slate-50/70 rounded-sm">
           {isPaid ? (
             <div className="uppercase text-emerald-700">
               <span>✓ FEE PAID IN FULL · RS. {formatPKR(challan.paidAmount)}</span>
               {challan.paidAt && (
-                <span className="block text-[6.5px] font-normal font-mono text-slate-600 mt-0.5">
+                <span className="block text-[7.5px] font-normal font-mono text-slate-700 mt-0.5">
                   Paid Date: {challan.paidAt} ({challan.paymentMethod || "Cash"})
                 </span>
               )}
@@ -224,14 +224,14 @@ function ChallanSlip({
               PARTIAL PAYMENT RECEIVED · REMAINING: RS. {formatPKR(challan.balance)}
             </div>
           ) : (
-            <div className="uppercase text-slate-700">
+            <div className="uppercase text-slate-900">
               UNPAID · PLEASE DEPOSIT ON OR BEFORE {formattedDueDate}
             </div>
           )}
         </div>
 
         {/* Banking Terms & Conditions */}
-        <div className="mt-1 text-[6.8px] text-slate-500 leading-tight space-y-0.5">
+        <div className="mt-1.5 text-[7.5px] text-slate-600 leading-tight space-y-0.5">
           <p>1. Payment acceptable in Cash / 1Link at any Meezan Bank branch across Pakistan.</p>
           <p>2. Fee once deposited is strictly non-refundable and non-transferable.</p>
           <p>3. After due date, late payment surcharge of Rs. {formatPKR(lateFee)} will be charged.</p>
@@ -239,13 +239,13 @@ function ChallanSlip({
       </div>
 
       {/* Dual Signature Fields */}
-      <div className="mt-3 pt-2 border-t border-slate-200 flex justify-between text-[7.5px] text-slate-600 font-sans">
+      <div className="mt-4 pt-2 border-t border-slate-200 flex justify-between text-[8px] text-slate-700 font-sans font-medium">
         <div className="text-center">
-          <div className="w-20 border-b border-slate-300 mb-0.5"></div>
+          <div className="w-24 border-b border-slate-300 mb-0.5"></div>
           <span>Depositor's Sign</span>
         </div>
         <div className="text-center">
-          <div className="w-24 border-b border-slate-300 mb-0.5"></div>
+          <div className="w-28 border-b border-slate-300 mb-0.5"></div>
           <span>Bank / Cashier Stamp</span>
         </div>
       </div>
@@ -371,7 +371,7 @@ export default function FeeChallanModal({ open, onClose, challan }) {
           {/* Paper Sheet Representation */}
           <div
             style={{ backgroundColor: "#ffffff", color: "#000000" }}
-            className="print-area challan-sheet pure-white-paper bg-white text-black p-3 sm:p-4 shadow-xl border border-neutral-300 print:shadow-none print:border-none print:p-0 w-full mx-auto rounded-lg"
+            className="print-area challan-sheet pure-white-paper bg-white text-black p-3 sm:p-4 shadow-xl border border-neutral-300 print:shadow-none print:border-none print:rounded-none print:p-0 w-full mx-auto rounded-lg"
           >
             {viewMode === "3copy" ? (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-2.5 print:grid-cols-3 print:gap-1.5 w-full">
