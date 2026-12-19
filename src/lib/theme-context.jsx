@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 const ThemeContext = createContext();
 
@@ -39,7 +40,34 @@ export function ThemeProvider({ children }) {
   }, [theme]);
 
   const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    const root = document.documentElement;
+    root.classList.add("theme-switching");
+
+    const commit = () => {
+      flushSync(() => {
+        setTheme(nextTheme);
+      });
+      applyThemeToDOM(nextTheme);
+    };
+
+    const canViewTransition =
+      typeof document.startViewTransition === "function" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (canViewTransition) {
+      const transition = document.startViewTransition(commit);
+      transition.finished.finally(() => {
+        root.classList.remove("theme-switching");
+      });
+    } else {
+      commit();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          root.classList.remove("theme-switching");
+        });
+      });
+    }
   };
 
   return (

@@ -192,7 +192,7 @@ function MainApp() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="flex h-screen overflow-hidden bg-[#eef2f6] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <Sidebar
         active={active}
         onNavigate={navigate}

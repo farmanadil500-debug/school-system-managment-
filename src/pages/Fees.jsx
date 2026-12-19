@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
 import {
   Wallet,
   Search,
@@ -15,9 +15,10 @@ import {
   FileText,
   RotateCcw,
   Check,
-  Eye,
   ArrowRight,
   ShieldAlert,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import Modal from "../components/Modal";
 import { useToast } from "../components/Toast";
@@ -82,6 +83,48 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
   const [challanTarget, setChallanTarget] = useState(null);
   const [reversalTarget, setReversalTarget] = useState(null);
   const [reversalReason, setReversalReason] = useState("");
+  const vouchersScrollRef = useRef(null);
+  const dragScrollRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
+  const [isDraggingTable, setIsDraggingTable] = useState(false);
+
+  const handleTableMouseDown = (e) => {
+    if (e.button !== 0) return;
+    if (e.target.closest("button, a, input, select")) return;
+    const el = vouchersScrollRef.current;
+    if (!el) return;
+    dragScrollRef.current = {
+      active: true,
+      startX: e.pageX - el.getBoundingClientRect().left,
+      scrollLeft: el.scrollLeft,
+      moved: false,
+    };
+  };
+
+  const handleTableMouseMove = (e) => {
+    if (!dragScrollRef.current.active) return;
+    const el = vouchersScrollRef.current;
+    if (!el) return;
+    const x = e.pageX - el.getBoundingClientRect().left;
+    const walk = x - dragScrollRef.current.startX;
+    if (Math.abs(walk) > 5) {
+      dragScrollRef.current.moved = true;
+      setIsDraggingTable(true);
+      el.scrollLeft = dragScrollRef.current.scrollLeft - walk;
+    }
+  };
+
+  const stopTableDrag = () => {
+    if (!dragScrollRef.current.active) return;
+    dragScrollRef.current.active = false;
+    setIsDraggingTable(false);
+    setTimeout(() => {
+      dragScrollRef.current.moved = false;
+    }, 0);
+  };
+
+  const scrollVouchersHorizontally = (offset) => {
+    vouchersScrollRef.current?.scrollBy({ left: offset, behavior: "smooth" });
+  };
 
   // Print 3-Copy Fee Challan Handler
   const handlePrintChallan = (vch) => {
@@ -673,7 +716,37 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
             </div>
           ) : (
             <div className="card overflow-hidden">
-              <div className="table-wrap">
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-2.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <span>Click any student row to view voucher details &amp; receipts (drag table to scroll)</span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => scrollVouchersHorizontally(-240)}
+                    className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    title="Scroll left"
+                    aria-label="Scroll table left"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollVouchersHorizontally(240)}
+                    className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    title="Scroll right"
+                    aria-label="Scroll table right"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              <div
+                ref={vouchersScrollRef}
+                onMouseDown={handleTableMouseDown}
+                onMouseMove={handleTableMouseMove}
+                onMouseUp={stopTableDrag}
+                onMouseLeave={stopTableDrag}
+                className={`table-wrap select-none ${isDraggingTable ? "cursor-grabbing" : ""}`}
+              >
                 <table className="table">
                   <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
@@ -699,7 +772,13 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
                       return (
                         <tr
                           key={vch._id}
-                          className="hover:bg-slate-50/60 transition-colors"
+                          onClick={() => {
+                            if (!dragScrollRef.current.moved) {
+                              handleViewVoucher(vch);
+                            }
+                          }}
+                          title="Click to view voucher details & receipts"
+                          className="cursor-pointer hover:bg-slate-50/60 transition-colors"
                         >
                           <td className="px-5 py-4 font-mono text-xs font-bold text-slate-700">
                             {vch.voucherNo}
@@ -746,26 +825,23 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
                             <div className="flex items-center justify-end gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => handlePrintChallan(vch)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handlePrintChallan(vch);
+                                }}
                                 className="btn-ghost p-1.5 text-brand-600 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-950/40"
                                 title="Print 3-Copy Bank Challan"
                               >
                                 <Printer className="h-4 w-4" />
                               </button>
 
-                              <button
-                                type="button"
-                                onClick={() => handleViewVoucher(vch)}
-                                className="btn-ghost p-1.5 text-slate-500 hover:text-slate-900"
-                                title="View details & receipt history"
-                              >
-                                <Eye className="h-4 w-4" />
-                              </button>
-
                               {canManage && vch.balance > 0 && (
                                 <button
                                   type="button"
-                                  onClick={() => handleOpenCollect(vch)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleOpenCollect(vch);
+                                  }}
                                   className="btn-primary py-1 px-2.5 text-xs"
                                 >
                                   Collect

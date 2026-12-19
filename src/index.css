@@ -27,15 +27,17 @@
   }
 }
 
-/* Smooth, lag-free theme transitions without table/input layout thrashing */
-body,
-header,
-aside,
-main,
-nav,
-.card {
-  transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+/* Atomic theme transition: prevent staggered element transitions from mixing light & dark mid-frame */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Universal Dark Theme Overrides for high-contrast crisp UI */
@@ -397,15 +399,15 @@ html.dark .pure-white-paper tbody tr:hover {
   }
 
   .nav-link {
-    @apply relative z-10 flex items-center rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-all duration-200 ease-out active:scale-[0.98] dark:text-slate-300;
+    @apply relative z-10 flex items-center rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 ease-out active:scale-[0.98];
   }
 
   .nav-link-inactive {
-    @apply hover:bg-slate-100/80 hover:text-slate-900 dark:hover:bg-slate-800/70 dark:hover:text-slate-100;
+    @apply text-slate-300 hover:bg-white/10 hover:text-white;
   }
 
   .nav-link-active {
-    @apply font-semibold text-brand-700 dark:text-brand-300;
+    @apply font-semibold text-white dark:text-white;
   }
 
   .table-wrap {

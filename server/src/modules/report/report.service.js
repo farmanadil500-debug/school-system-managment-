@@ -48,6 +48,34 @@ export class ReportService {
   }
 
   /**
+   * Helper: Build 6-month fee revenue vs pending dues trend
+   */
+  static async getMonthlyFeeTrend(schoolId) {
+    const monthlyCollections = [];
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const p = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const monthLabel = d.toLocaleString("en-US", { month: "short" });
+
+      const pVouchers = await FeeVoucher.find({ schoolId, period: p })
+        .select("paidAmount total")
+        .lean();
+      const col = pVouchers.reduce((acc, curr) => acc + (curr.paidAmount || 0), 0);
+      const billed = pVouchers.reduce((acc, curr) => acc + (curr.total || 0), 0);
+      const pending = Math.max(0, billed - col);
+      monthlyCollections.push({
+        period: p,
+        month: monthLabel,
+        amount: col,
+        billed,
+        pending,
+      });
+    }
+    return monthlyCollections;
+  }
+
+  /**
    * 1. Dynamic Role-Aware Dashboard Aggregates
    */
   static async getDashboardStats({ schoolId, user }) {
@@ -108,24 +136,7 @@ export class ReportService {
       });
 
       // Calculate 6-month historical fee collection trend
-      const monthlyCollections = [];
-      const now = new Date();
-      for (let i = 5; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const p = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-        const monthLabel = d.toLocaleString("en-US", { month: "short" });
-
-        // Sum vouchers for period p
-        const pVouchers = await FeeVoucher.find({ schoolId, period: p })
-          .select("paidAmount total")
-          .lean();
-        const col = pVouchers.reduce((acc, curr) => acc + (curr.paidAmount || 0), 0);
-        monthlyCollections.push({
-          period: p,
-          month: monthLabel,
-          amount: col,
-        });
-      }
+      const monthlyCollections = await this.getMonthlyFeeTrend(schoolId);
 
       // Shape Activity feed
       const recentActivity = recentActivityDocs.map((act) => ({
@@ -244,11 +255,14 @@ export class ReportService {
         }
       });
 
-      const recentPayments = await FeePayment.find({ schoolId, status: "posted" })
-        .sort({ receivedAt: -1 })
-        .limit(8)
-        .populate("studentId", "name admissionNo")
-        .lean();
+      const [recentPayments, monthlyCollections] = await Promise.all([
+        FeePayment.find({ schoolId, status: "posted" })
+          .sort({ receivedAt: -1 })
+          .limit(8)
+          .populate("studentId", "name admissionNo")
+          .lean(),
+        this.getMonthlyFeeTrend(schoolId),
+      ]);
 
       return {
         role: ROLES.ACCOUNTANT,
@@ -262,6 +276,7 @@ export class ReportService {
           collectionRate:
             totalBilled > 0 ? `${Math.round((totalCollected / totalBilled) * 100)}%` : "0%",
         },
+        monthlyCollections,
         recentPayments,
       };
     }

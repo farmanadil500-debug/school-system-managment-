@@ -358,7 +358,7 @@ export default function FeeChallanModal({ open, onClose, challan }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
+              className="rounded-lg p-1.5 text-slate-400 transition-colors duration-200 hover:bg-slate-200/60 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-200"
               aria-label="Close"
             >
               <X className="h-5 w-5" />
