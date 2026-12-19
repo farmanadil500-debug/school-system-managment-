@@ -342,17 +342,17 @@ html.dark .pure-white-paper .border-black {
   border-color: #0f172a !important;
 }
 
-html .challan-sheet .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-html .pure-white-paper .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-html.dark .challan-sheet .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-html.dark .pure-white-paper .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+html .challan-sheet .divide-slate-100> :not([hidden])~ :not([hidden]),
+html .pure-white-paper .divide-slate-100> :not([hidden])~ :not([hidden]),
+html.dark .challan-sheet .divide-slate-100> :not([hidden])~ :not([hidden]),
+html.dark .pure-white-paper .divide-slate-100> :not([hidden])~ :not([hidden]) {
   border-color: #e2e8f0 !important;
 }
 
-html .challan-sheet .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
-html .pure-white-paper .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
-html.dark .challan-sheet .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
-html.dark .pure-white-paper .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+html .challan-sheet .divide-slate-200> :not([hidden])~ :not([hidden]),
+html .pure-white-paper .divide-slate-200> :not([hidden])~ :not([hidden]),
+html.dark .challan-sheet .divide-slate-200> :not([hidden])~ :not([hidden]),
+html.dark .pure-white-paper .divide-slate-200> :not([hidden])~ :not([hidden]) {
   border-color: #cbd5e1 !important;
 }
 
@@ -397,11 +397,15 @@ html.dark .pure-white-paper tbody tr:hover {
   }
 
   .nav-link {
-    @apply flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-all duration-150 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100;
+    @apply relative z-10 flex items-center rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-all duration-200 ease-out active:scale-[0.98] dark:text-slate-300;
+  }
+
+  .nav-link-inactive {
+    @apply hover:bg-slate-100/80 hover:text-slate-900 dark:hover:bg-slate-800/70 dark:hover:text-slate-100;
   }
 
   .nav-link-active {
-    @apply bg-brand-50 text-brand-700 hover:bg-brand-50 hover:text-brand-700 dark:bg-indigo-950/60 dark:text-brand-300 dark:hover:bg-indigo-950/60 dark:hover:text-brand-300;
+    @apply font-semibold text-brand-700 dark:text-brand-300;
   }
 
   .table-wrap {

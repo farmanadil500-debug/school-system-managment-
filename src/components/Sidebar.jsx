@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
   Users,
@@ -34,6 +34,9 @@ const ALL_NAV_ITEMS = [
 
 export default function Sidebar({ active, onNavigate, collapsed, onToggleCollapse, mobileOpen, onCloseMobile }) {
   const { user } = useAuth();
+  const navRef = useRef(null);
+  const itemRefs = useRef({});
+  const [indicator, setIndicator] = useState({ top: 0, height: 0, ready: false });
 
   const userRole = user?.role || ROLES.SUPER_ADMIN;
   const filteredNav = ALL_NAV_ITEMS.filter((item) => item.roles.includes(userRole)).map((item) => {
@@ -51,50 +54,128 @@ export default function Sidebar({ active, onNavigate, collapsed, onToggleCollaps
     return item;
   });
 
+  useLayoutEffect(() => {
+    const updateIndicator = () => {
+      const el = itemRefs.current[active];
+      if (!el) {
+        setIndicator((prev) => ({ ...prev, ready: false }));
+        return;
+      }
+      setIndicator({
+        top: el.offsetTop,
+        height: el.offsetHeight,
+        ready: true,
+      });
+    };
+
+    updateIndicator();
+
+    const navEl = navRef.current;
+    if (!navEl || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(updateIndicator);
+    ro.observe(navEl);
+    return () => ro.disconnect();
+  }, [active, collapsed, filteredNav.length, mobileOpen]);
+
   return (
     <>
       {mobileOpen && (
-        <div className="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-sm lg:hidden animate-fade-in" onClick={onCloseMobile} />
+        <div
+          className="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-sm lg:hidden animate-fade-in"
+          onClick={onCloseMobile}
+        />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-full flex-col shrink-0 border-r border-slate-200 bg-white transition-all duration-300 lg:static lg:h-screen lg:translate-x-0 dark:border-slate-800 dark:bg-slate-900
-          ${collapsed ? "lg:w-[76px]" : "lg:w-[260px]"}
+        className={`fixed inset-y-0 left-0 z-40 flex h-full flex-col shrink-0 border-r border-slate-200 bg-white transition-[width,transform,background-color,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:static lg:h-screen lg:translate-x-0 dark:border-slate-800 dark:bg-slate-900
+          ${collapsed ? "lg:w-[80px]" : "lg:w-[260px]"}
           ${mobileOpen ? "w-[280px] translate-x-0" : "-translate-x-full w-[280px] lg:translate-x-0"}
         `}
       >
-        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-100 px-4 dark:border-slate-800">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
+        <div
+          className={`flex h-16 shrink-0 items-center border-b border-slate-100 transition-[padding] duration-300 dark:border-slate-800 ${
+            collapsed ? "px-4 lg:px-2.5 lg:justify-between" : "px-4"
+          }`}
+        >
+          <div
+            className={`flex shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm transition-all duration-300 hover:scale-105 ${
+              collapsed ? "h-10 w-10 lg:h-9 lg:w-9" : "h-10 w-10"
+            }`}
+          >
             <School className="h-5 w-5" />
           </div>
-          {!collapsed && (
-            <div className="min-w-0 animate-fade-in">
-              <p className="truncate text-sm font-bold text-slate-900 dark:text-white">Apex International</p>
-              <p className="truncate text-xs text-slate-500 dark:text-slate-400">School Management</p>
-            </div>
-          )}
+          <div
+            className={`min-w-0 overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              collapsed ? "ml-3 lg:ml-0 lg:max-w-0 lg:opacity-0" : "ml-3 max-w-[160px] opacity-100"
+            }`}
+          >
+            <p className="truncate text-sm font-bold text-slate-900 dark:text-white">Apex International</p>
+            <p className="truncate text-xs text-slate-500 dark:text-slate-400">School Management</p>
+          </div>
           <button
             onClick={onToggleCollapse}
-            className="ml-auto hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 lg:block dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className={`hidden shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-600 lg:block dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 ${
+              collapsed ? "" : "ml-auto"
+            }`}
             aria-label="Toggle sidebar"
           >
-            <ChevronLeft className={`h-4 w-4 transition-transform ${collapsed ? "rotate-180" : ""}`} />
+            <ChevronLeft
+              className={`h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                collapsed ? "rotate-180" : ""
+              }`}
+            />
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        <nav ref={navRef} className="relative flex-1 space-y-1 overflow-y-auto px-3 py-4">
+          {/* Smooth sliding active highlight pill */}
+          <div
+            aria-hidden="true"
+            style={{
+              transform: `translate3d(0, ${indicator.top}px, 0)`,
+              height: `${indicator.height}px`,
+              opacity: indicator.ready ? 1 : 0,
+            }}
+            className="pointer-events-none absolute left-3 right-3 top-0 z-0 rounded-xl border border-indigo-200/70 bg-indigo-50/90 shadow-sm transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform dark:border-indigo-400/20 dark:bg-indigo-500/15 dark:shadow-none"
+          >
+            <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand-600 dark:bg-brand-400" />
+          </div>
+
           {filteredNav.map((item) => {
             const Icon = item.icon;
             const isActive = active === item.id;
             return (
               <button
                 key={item.id}
+                ref={(el) => {
+                  itemRefs.current[item.id] = el;
+                }}
                 onClick={() => onNavigate(item.id)}
                 title={collapsed ? item.label : undefined}
-                className={`nav-link w-full ${isActive ? "nav-link-active" : ""} ${collapsed ? "lg:justify-center" : ""}`}
+                className={`group nav-link w-full ${
+                  isActive ? "nav-link-active" : "nav-link-inactive"
+                } ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
               >
-                <Icon className={`h-5 w-5 shrink-0 ${isActive ? "text-brand-600" : "text-slate-400"}`} />
-                {!collapsed && <span className="truncate">{item.label}</span>}
-                {isActive && !collapsed && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-500" />}
+                <Icon
+                  className={`h-5 w-5 shrink-0 transition-all duration-200 ease-out ${
+                    isActive
+                      ? "scale-105 text-brand-600 dark:text-brand-400"
+                      : "text-slate-400 group-hover:scale-105 group-hover:text-slate-600 dark:group-hover:text-slate-200"
+                  }`}
+                />
+                <span
+                  className={`truncate whitespace-nowrap transition-[max-width,opacity,margin,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    collapsed
+                      ? "ml-3 lg:ml-0 lg:max-w-0 lg:opacity-0"
+                      : "ml-3 max-w-[180px] opacity-100 group-hover:translate-x-0.5"
+                  }`}
+                >
+                  {item.label}
+                </span>
+                <span
+                  className={`ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500 transition-all duration-300 ease-out dark:bg-brand-400 ${
+                    collapsed ? "hidden" : isActive ? "scale-100 opacity-100" : "scale-0 opacity-0"
+                  }`}
+                />
               </button>
             );
           })}

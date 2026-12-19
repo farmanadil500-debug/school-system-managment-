@@ -209,7 +209,11 @@ function MainApp() {
           onQueryChange={setQuery}
           onNavigate={navigate}
         />
-        <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-8">{renderContent()}</main>
+        <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-8">
+          <div key={active} className="animate-page-in">
+            {renderContent()}
+          </div>
+        </main>
       </div>
 
       <StudentProfileModal student={viewStudent} onClose={() => setViewStudent(null)} />
