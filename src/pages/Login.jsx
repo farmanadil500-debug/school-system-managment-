@@ -1,29 +1,56 @@
 import React, { useState } from "react";
 import { useAuth } from "../lib/auth-context";
-import { useTheme } from "../lib/theme-context";
-import { School, Lock, User, Eye, EyeOff, Loader2, AlertCircle, ShieldCheck, Sun, Moon } from "lucide-react";
-
-const DEMO_ACCOUNTS = [
-  { role: "Super Admin", id: "admin@apexschool.com", pass: "Admin@123456" },
-  { role: "Teacher", id: "teacher@apexschool.com", pass: "Teacher@123" },
-  { role: "Accountant", id: "accountant@apexschool.com", pass: "Accountant@123" },
-  { role: "Parent", id: "parent@apexschool.com", pass: "Parent@123" },
-  { role: "Student", id: "student@apexschool.com", pass: "Student@123" },
-];
+import {
+  Lock,
+  User,
+  Eye,
+  EyeOff,
+  Loader2,
+  AlertCircle,
+  ShieldCheck,
+  LogIn,
+  BookOpen,
+  Info,
+} from "lucide-react";
+import loginBg from "../assets/login-bg.jpg";
 
 export default function Login() {
   const { login } = useAuth();
-  const { theme, toggleTheme } = useTheme();
-  const [identifier, setIdentifier] = useState("");
+  const [identifier, setIdentifier] = useState(() => {
+    try {
+      return localStorage.getItem("apex_remember_id") || "";
+    } catch {
+      return "";
+    }
+  });
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(() => {
+    try {
+      return !!localStorage.getItem("apex_remember_id");
+    } catch {
+      return false;
+    }
+  });
   const [showPassword, setShowPassword] = useState(false);
+  const [forgotNotice, setForgotNotice] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setForgotNotice(false);
     setIsLoading(true);
+
+    try {
+      if (rememberMe && identifier.trim()) {
+        localStorage.setItem("apex_remember_id", identifier.trim());
+      } else {
+        localStorage.removeItem("apex_remember_id");
+      }
+    } catch {
+      // ignore
+    }
 
     try {
       await login(identifier, password);
@@ -34,134 +61,227 @@ export default function Login() {
     }
   };
 
-  const fillDemo = (id, pass) => {
-    setIdentifier(id);
-    setPassword(pass);
-    setError("");
-  };
-
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-brand-50/30 to-indigo-50/50 p-4 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-      {/* Floating Theme Toggle */}
-      <button
-        onClick={toggleTheme}
-        title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
-        className="absolute top-5 right-5 flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white/80 backdrop-blur text-slate-600 shadow-sm transition hover:bg-white active:scale-95 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:bg-slate-800"
-      >
-        {theme === "dark" ? (
-          <Sun className="h-5 w-5 text-amber-400" />
-        ) : (
-          <Moon className="h-5 w-5 text-slate-600" />
-        )}
-      </button>
+    <div
+      style={{
+        background:
+          "linear-gradient(180deg, #0092e4 0%, #6bc4f5 38%, #c7e6fb 68%, #073374 100%)",
+        colorScheme: "light",
+      }}
+      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-x-hidden p-4 lg:h-screen lg:w-screen lg:flex-row lg:items-center lg:justify-end lg:overflow-hidden lg:pr-10 xl:pr-16"
+    >
+      {/* Desktop: Full-Screen (100vw x 100vh) 16:9 Uncropped Original Background */}
+      <div className="pointer-events-none fixed inset-0 hidden h-screen w-screen overflow-hidden lg:block select-none">
+        <div
+          style={{
+            height: "100vh",
+            width: "calc(100vh * 16 / 9)",
+          }}
+          className="relative top-0 left-0"
+        >
+          <img
+            src={loginBg}
+            alt="Swat Ideal Academy Ghar Shin"
+            className="block h-full w-full"
+          />
+          {/* Seamless edge extension for ultra-wide / browser-chrome viewports (>16:9) without cropping or stretching original 16:9 artwork */}
+          <img
+            src={loginBg}
+            alt=""
+            aria-hidden="true"
+            style={{
+              left: "calc(100% - 1px)",
+              transform: "scaleX(-1)",
+            }}
+            className="pointer-events-none absolute top-0 block h-full w-full max-w-none"
+          />
+        </div>
+      </div>
 
-      <div className="w-full max-w-md animate-fade-in">
-        {/* Brand Card */}
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-8 shadow-xl shadow-brand-100/30 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
+      {/* Mobile / Tablet: Clean Responsive Uncropped Banner on Top */}
+      <div className="relative z-10 mb-5 w-full max-w-md overflow-hidden rounded-2xl shadow-lg ring-1 ring-white/40 lg:hidden">
+        <img
+          src={loginBg}
+          alt="Swat Ideal Academy Ghar Shin"
+          className="block h-auto w-full object-contain select-none"
+        />
+      </div>
+
+      {/* Right Side Login Card (Exact Reference Design) */}
+      <div className="login-card-light relative z-10 w-full max-w-[390px] xl:max-w-[420px] animate-fade-in">
+        <div
+          style={{ backgroundColor: "#ffffff", color: "#08244b" }}
+          className="rounded-[22px] border border-white/80 bg-white px-7 py-7 shadow-[0_20px_50px_rgba(8,36,75,0.22)]"
+        >
+          {/* Heading + Subtitle + Gold Accent Line */}
           <div className="text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-md shadow-brand-500/20">
-              <School className="h-8 w-8" />
-            </div>
-            <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Apex International School
+            <h1
+              style={{ color: "#08244b" }}
+              className="text-[28px] font-extrabold leading-tight tracking-tight"
+            >
+              Welcome Back!
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Sign in with your email or mobile phone
+            <p
+              style={{ color: "#334155" }}
+              className="mt-1 text-sm font-semibold"
+            >
+              Sign in to your School Account
             </p>
+            <div
+              style={{ backgroundColor: "#f2b705" }}
+              className="mx-auto mt-2.5 h-[3.5px] w-24 rounded-full"
+            />
           </div>
 
           {error && (
-            <div className="mt-5 flex items-start gap-2.5 rounded-2xl bg-rose-50 p-3.5 text-xs text-rose-700 ring-1 ring-rose-200 animate-shake dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 animate-shake">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Email or Mobile Number
-              </label>
-              <div className="relative mt-1.5">
-                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
-                <input
-                  type="text"
-                  required
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="admin@apexschool.com or 03001234567"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-100 transition dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800 dark:focus:ring-brand-900/50"
-                />
-              </div>
+          {forgotNotice && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs font-medium text-sky-800">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
+              <span>
+                Please contact your School Administrator to reset your portal password.
+              </span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+            {/* Username / Email */}
+            <div className="relative">
+              <User
+                style={{ color: "#08244b" }}
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+              />
+              <input
+                type="text"
+                required
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="Username / Email"
+                style={{
+                  backgroundColor: "#f8fafc",
+                  color: "#0f172a",
+                  borderColor: "#e2e8f0",
+                }}
+                className="w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-sm font-medium placeholder:text-slate-500 transition focus:border-[#082b5c] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#082b5c]/15"
+              />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Password
-              </label>
-              <div className="relative mt-1.5">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-10 text-sm text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-100 transition dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800 dark:focus:ring-brand-900/50"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
+            {/* Password */}
+            <div className="relative">
+              <Lock
+                style={{ color: "#08244b" }}
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+              />
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                style={{
+                  backgroundColor: "#f8fafc",
+                  color: "#0f172a",
+                  borderColor: "#e2e8f0",
+                }}
+                className="w-full rounded-xl border py-2.5 pl-10 pr-10 text-sm font-medium placeholder:text-slate-500 transition focus:border-[#082b5c] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#082b5c]/15"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 transition hover:text-slate-900"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
 
+            {/* Remember Me & Forgot Password */}
+            <div className="flex items-center justify-between pt-0.5 text-xs font-semibold">
+              <label
+                style={{ color: "#08244b" }}
+                className="flex cursor-pointer items-center gap-2 select-none"
+              >
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-[#082b5c] focus:ring-[#082b5c]"
+                />
+                <span>Remember Me</span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setForgotNotice((v) => !v)}
+                style={{ color: "#1d4ed8" }}
+                className="font-semibold transition hover:underline"
+              >
+                Forgot Password?
+              </button>
+            </div>
+
+            {/* Primary Login Button */}
             <button
               type="submit"
               disabled={isLoading}
-              className="btn-primary mt-2 w-full justify-center py-3 text-sm shadow-sm hover:shadow"
+              style={{ backgroundColor: "#082b5c", color: "#ffffff" }}
+              className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-base font-bold text-white shadow-md transition hover:opacity-95 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
             >
               {isLoading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Authenticating…
+                  <span className="text-sm">Authenticating…</span>
                 </>
               ) : (
-                "Sign In to Portal"
+                <>
+                  <LogIn className="h-4 w-4" />
+                  <span>Login</span>
+                </>
               )}
             </button>
           </form>
 
-          {/* Quick Demo Fill Buttons */}
-          <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 mb-2.5 dark:text-slate-400">
-              <ShieldCheck className="h-3.5 w-3.5 text-brand-500" />
-              <span>Quick Demo Fill:</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {DEMO_ACCOUNTS.map((demo) => (
-                <button
-                  key={demo.role}
-                  type="button"
-                  onClick={() => fillDemo(demo.id, demo.pass)}
-                  className="rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-brand-600 dark:hover:bg-slate-800"
-                >
-                  <span className="block font-semibold">{demo.role}</span>
-                  <span className="block truncate text-[10px] text-slate-400 dark:text-slate-400">{demo.id}</span>
-                </button>
-              ))}
-            </div>
+          {/* "or" Divider */}
+          <div className="my-3.5 flex items-center gap-3">
+            <div style={{ backgroundColor: "#e2e8f0" }} className="h-px flex-1" />
+            <span style={{ color: "#334155" }} className="text-xs font-semibold">
+              or
+            </span>
+            <div style={{ backgroundColor: "#e2e8f0" }} className="h-px flex-1" />
+          </div>
+
+          {/* Secure & Reliable Pill */}
+          <div
+            style={{ backgroundColor: "#eef2f7", color: "#08244b" }}
+            className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-xs font-bold"
+          >
+            <ShieldCheck style={{ color: "#082b5c" }} className="h-4 w-4 shrink-0" />
+            <span>Secure &amp; Reliable</span>
+          </div>
+
+          {/* Bottom Open Book Emblem */}
+          <div className="mt-4 flex items-center justify-center gap-3">
+            <div
+              style={{
+                background: "linear-gradient(to left, #94a3b8, transparent)",
+              }}
+              className="h-[1.5px] w-20 rounded-full opacity-60"
+            />
+            <BookOpen style={{ color: "#64748b" }} className="h-5 w-5" />
+            <div
+              style={{
+                background: "linear-gradient(to right, #94a3b8, transparent)",
+              }}
+              className="h-[1.5px] w-20 rounded-full opacity-60"
+            />
           </div>
         </div>
-
-        <p className="mt-4 text-center text-xs text-slate-400 dark:text-slate-500">
-          Protected by Apex Role-Based Access Control (RBAC) & AES-encrypted sessions
-        </p>
       </div>
     </div>
   );
 }
-

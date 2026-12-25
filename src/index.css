@@ -41,7 +41,7 @@ html.theme-switching *::after {
 }
 
 /* Universal Dark Theme Overrides for high-contrast crisp UI */
-html.dark .bg-white:not(.pure-white-paper):not(.pure-white-paper *):not(.challan-sheet):not(.challan-sheet *) {
+html.dark .bg-white:not(.pure-white-paper):not(.pure-white-paper *):not(.challan-sheet):not(.challan-sheet *):not(.login-card-light):not(.login-card-light *) {
   background-color: #0f172a !important;
   /* slate-900 */
 }
@@ -124,6 +124,30 @@ html.dark input:not([type="checkbox"]):not([type="radio"]) {
   background-color: #1e293b !important;
   color: #f8fafc !important;
   border-color: #334155 !important;
+}
+
+html.dark .login-card-light input:not([type="checkbox"]):not([type="radio"]) {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.dark .login-card-light input::placeholder {
+  color: #64748b !important;
+}
+
+html.dark .login-card-light input:not([type="checkbox"]):not([type="radio"]):focus {
+  background-color: #ffffff !important;
+  border-color: #082b5c !important;
+}
+
+html.dark .login-card-light .text-slate-600 {
+  color: #475569 !important;
+}
+
+html.dark .login-card-light input[type="checkbox"] {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
 }
 
 html.dark input:disabled,
