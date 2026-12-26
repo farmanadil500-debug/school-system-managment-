@@ -62,7 +62,7 @@ function MainApp() {
         </div>
         <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
-          <span>Verifying secure session…</span>
+          <span>Loading…</span>
         </div>
       </div>
     );

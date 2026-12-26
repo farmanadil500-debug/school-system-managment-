@@ -55,7 +55,7 @@ export default function Login() {
     try {
       await login(identifier, password);
     } catch (err) {
-      setError(err.message || "Invalid credentials. Please verify and try again.");
+      setError(err.message || "Incorrect username or password. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -235,7 +235,7 @@ export default function Login() {
               {isLoading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span className="text-sm">Authenticating…</span>
+                  <span>Signing in…</span>
                 </>
               ) : (
                 <>
