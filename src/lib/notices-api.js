@@ -47,7 +47,7 @@ export function generateFeeReminderWhatsAppUrl({
   period,
   balance,
   dueDate,
-  schoolName = "Apex International School",
+  schoolName = "Swat Ideal Academy",
 }) {
   // Format international Pakistani phone number (e.g. 03001234567 -> 923001234567)
   const cleanPhone = (parentPhone || "").replace(/\D/g, "");
@@ -67,8 +67,8 @@ export function generateFeeReminderWhatsAppUrl({
 export function generateNoticeWhatsAppUrl({
   title,
   body,
-  schoolName = "Apex International School",
+  schoolName = "Swat Ideal Academy",
 }) {
-  const message = `*ANNOUNCEMENT — ${schoolName}*\n\n*${title}*\n\n${body}\n\n— Apex International School Management`;
+  const message = `*ANNOUNCEMENT — ${schoolName}*\n\n*${title}*\n\n${body}\n\n— Swat Ideal Academy Management`;
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }

@@ -743,7 +743,7 @@ export default function Notices() {
             </p>
             <div className="rounded-lg bg-white p-3 shadow-xs text-xs text-slate-800 space-y-1 font-mono">
               <p>Assalamu Alaikum Respected Parent,</p>
-              <p>This is a polite fee reminder from *Apex International School*.</p>
+              <p>This is a polite fee reminder from *Swat Ideal Academy*.</p>
               <p>Student: *{reminderData.studentName || "Ali Ahmed"}*</p>
               <p>Voucher: *{reminderData.voucherNo || "VCH-2026-0042"}* ({reminderData.period})</p>
               <p>Due Amount: *Rs {parseInt(reminderData.balance || 0, 10).toLocaleString()}*</p>

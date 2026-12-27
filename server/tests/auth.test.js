@@ -91,7 +91,7 @@ describe("Unit 1: Auth & RBAC Core", () => {
         vi.spyOn(User, "findOne").mockResolvedValue(null);
 
         const res = await request(app).post("/api/v1/auth/login").send({
-          identifier: "nonexistent@apexschool.com",
+          identifier: "nonexistent@swatideal.com",
           password: "Password123!",
         });
 
@@ -103,7 +103,7 @@ describe("Unit 1: Auth & RBAC Core", () => {
       it("should return 401 when password does not match", async () => {
         const mockUser = {
           _id: "user-123",
-          email: "teacher@apexschool.com",
+          email: "teacher@swatideal.com",
           passwordHash: "hashed-pass",
           isLocked: () => false,
           status: USER_STATUS.ACTIVE,
@@ -115,7 +115,7 @@ describe("Unit 1: Auth & RBAC Core", () => {
         vi.spyOn(bcrypt, "compare").mockResolvedValue(false);
 
         const res = await request(app).post("/api/v1/auth/login").send({
-          identifier: "teacher@apexschool.com",
+          identifier: "teacher@swatideal.com",
           password: "WrongPassword!",
         });
 
@@ -127,7 +127,7 @@ describe("Unit 1: Auth & RBAC Core", () => {
       it("should return 200 and set httpOnly cookie on successful login", async () => {
         const mockUser = {
           _id: "60d5ec49f1b2c8b1f8e4e1a1",
-          email: "teacher@apexschool.com",
+          email: "teacher@swatideal.com",
           role: ROLES.TEACHER,
           schoolId: "60d5ec49f1b2c8b1f8e4e1a2",
           passwordHash: "hashed-pass",
@@ -137,7 +137,7 @@ describe("Unit 1: Auth & RBAC Core", () => {
           save: vi.fn().mockResolvedValue(true),
           toJSON: () => ({
             _id: "60d5ec49f1b2c8b1f8e4e1a1",
-            email: "teacher@apexschool.com",
+            email: "teacher@swatideal.com",
             role: ROLES.TEACHER,
             schoolId: "60d5ec49f1b2c8b1f8e4e1a2",
             status: USER_STATUS.ACTIVE,
@@ -149,13 +149,13 @@ describe("Unit 1: Auth & RBAC Core", () => {
         vi.spyOn(RefreshToken, "create").mockResolvedValue({});
 
         const res = await request(app).post("/api/v1/auth/login").send({
-          identifier: "teacher@apexschool.com",
+          identifier: "teacher@swatideal.com",
           password: "CorrectPassword123!",
         });
 
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
-        expect(res.body.data.user.email).toBe("teacher@apexschool.com");
+        expect(res.body.data.user.email).toBe("teacher@swatideal.com");
         expect(res.body.data.accessToken).toBeDefined();
 
         // Check httpOnly refresh cookie
@@ -175,11 +175,11 @@ describe("Unit 1: Auth & RBAC Core", () => {
       it("should return 200 and user profile when valid Bearer token is sent", async () => {
         const testUser = {
           _id: "60d5ec49f1b2c8b1f8e4e1a1",
-          email: "teacher@apexschool.com",
+          email: "teacher@swatideal.com",
           role: ROLES.TEACHER,
           schoolId: {
             _id: "60d5ec49f1b2c8b1f8e4e1a2",
-            name: "Apex International School",
+            name: "Swat Ideal Academy",
           },
         };
 
@@ -201,7 +201,7 @@ describe("Unit 1: Auth & RBAC Core", () => {
 
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
-        expect(res.body.data.user.email).toBe("teacher@apexschool.com");
+        expect(res.body.data.user.email).toBe("teacher@swatideal.com");
       });
     });
 

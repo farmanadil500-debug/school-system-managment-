@@ -28,8 +28,8 @@ export default function Settings() {
 
   // School Profile & Settings State
   const [schoolData, setSchoolData] = useState({
-    name: "Apex International School",
-    code: "APEX",
+    name: "Swat Ideal Academy",
+    code: "SWAT",
     phone: "",
     address: "",
     settings: {

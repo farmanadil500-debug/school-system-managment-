@@ -185,7 +185,7 @@ export default function Portal() {
                 {isParent ? "Parent & Guardian Portal" : "Student Academic Portal"}
               </span>
               <span className="text-xs text-slate-400">·</span>
-              <span className="text-xs text-slate-500">Apex International School</span>
+              <span className="text-xs text-slate-500">Swat Ideal Academy</span>
             </div>
             <h1 className="mt-1 text-2xl font-black text-slate-900 tracking-tight">
               {isParent ? "Family Overview" : `Welcome, ${activeChild.name}`}
@@ -836,7 +836,7 @@ export default function Portal() {
               {/* Header */}
               <div className="border-b-2 border-slate-900 pb-5 text-center">
                 <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-                  APEX INTERNATIONAL SCHOOL
+                  SWAT IDEAL ACADEMY
                 </h1>
                 <p className="text-xs uppercase tracking-widest text-slate-500 font-semibold mt-1">
                   Official Academic Achievement Report Card
@@ -1044,7 +1044,7 @@ export default function Portal() {
         {selectedVoucherForReceipt && (
           <div className="space-y-5 text-xs" id="printable-fee-receipt">
             <div className="border-b border-slate-200 pb-3 text-center">
-              <h2 className="text-lg font-black text-slate-900 tracking-tight">APEX INTERNATIONAL SCHOOL</h2>
+              <h2 className="text-lg font-black text-slate-900 tracking-tight">SWAT IDEAL ACADEMY</h2>
               <p className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Official Fee Receipt</p>
               <div className="mt-1 inline-block rounded bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-700">
                 {selectedVoucherForReceipt.voucherNo}

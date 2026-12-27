@@ -1168,7 +1168,7 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
               {/* Receipt Header */}
               <div className="border-b border-slate-200 pb-4 text-center">
                 <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                  APEX INTERNATIONAL SCHOOL
+                  SWAT IDEAL ACADEMY
                 </h2>
                 <p className="text-xs text-slate-500 uppercase tracking-widest mt-0.5">
                   Official Fee Collection Receipt

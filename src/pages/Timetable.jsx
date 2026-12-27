@@ -851,7 +851,7 @@ export default function Timetable() {
             {/* Header */}
             <div className="border-b-2 border-slate-800 pb-3 text-center">
               <h2 className="text-xl font-bold tracking-tight text-slate-900">
-                APEX INTERNATIONAL SCHOOL
+                SWAT IDEAL ACADEMY
               </h2>
               <p className="text-xs uppercase tracking-wider text-slate-600 font-semibold">
                 Official Weekly Schedule — Academic Year 2025–2026

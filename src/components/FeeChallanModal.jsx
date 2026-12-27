@@ -47,11 +47,11 @@ function ChallanSlip({
           <div className="flex items-center justify-center gap-1.5 mb-0.5">
             <School className="h-4 w-4 text-slate-900 shrink-0" />
             <h2 className="font-extrabold text-[11.5px] sm:text-xs tracking-tight uppercase font-serif text-slate-900 whitespace-nowrap">
-              Apex International School
+              Swat Ideal Academy
             </h2>
           </div>
           <p className="text-[8.5px] text-slate-600 tracking-tight leading-tight">
-            Main Campus, Gulberg III, Lahore · Tel: (042) 3578-9000
+            Ghar Shin, Swat · School Management Portal
           </p>
           <div className="mt-1 border border-slate-200 bg-slate-50/80 py-0.5 px-1.5 text-[8.5px] font-semibold text-slate-800 flex items-center justify-center gap-1 rounded-sm">
             <Building2 className="h-3 w-3 shrink-0 text-slate-700" />
@@ -460,7 +460,7 @@ export default function FeeChallanModal({ open, onClose, challan }) {
             <span>Formatted for Standard A4 Landscape Paper (All Meezan Bank & 1Link Branches).</span>
           </div>
           <div className="flex items-center gap-2 font-mono text-[10px] text-slate-500">
-            <span>Apex International School ERP</span>
+            <span>Swat Ideal Academy ERP</span>
           </div>
         </div>
       </div>

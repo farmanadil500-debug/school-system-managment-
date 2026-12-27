@@ -264,7 +264,7 @@ function CreateUserModal({ onClose, onSuccess, currentUserRole }) {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. teacher@apexschool.com"
+              placeholder="e.g. teacher@swatideal.com"
               className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
             />
           </div>

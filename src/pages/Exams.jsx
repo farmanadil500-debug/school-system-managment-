@@ -829,7 +829,7 @@ export default function Exams({ students = [] }) {
               {/* Report Card Header */}
               <div className="border-b-2 border-slate-900 pb-5 text-center">
                 <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-                  APEX INTERNATIONAL SCHOOL
+                  SWAT IDEAL ACADEMY
                 </h1>
                 <p className="text-xs uppercase tracking-widest text-slate-500 font-semibold mt-1">
                   Official Academic Achievement Report Card

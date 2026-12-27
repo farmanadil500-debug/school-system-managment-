@@ -58,12 +58,12 @@ export async function seedScaleData(targetCount = 2000) {
   const startTime = Date.now();
 
   // 1. Get or create school
-  let school = await School.findOne({ code: "APEX" });
+  let school = await School.findOne({ code: { $in: ["SWAT", "APEX"] } });
   if (!school) {
     school = await School.create({
-      name: "Apex International School",
-      code: "APEX",
-      address: "Main Campus, Education City",
+      name: "Swat Ideal Academy",
+      code: "SWAT",
+      address: "Ghar Shin, Swat",
       phone: "+92 300 0000000",
     });
   }
@@ -159,7 +159,7 @@ export async function seedScaleData(targetCount = 2000) {
         name: `M. ${lastName}`,
         relation: "father",
         phone: `+92300${String(1000000 + (idx % 8999999))}`,
-        email: `guardian.${idx}@apexschool.com`,
+        email: `guardian.${idx}@swatideal.com`,
       };
       guardiansBatch.push(guardian);
 

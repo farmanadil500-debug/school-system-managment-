@@ -147,7 +147,7 @@ describe("Unit 12: System Hardening, SLA, Security & Go-Live Verification", () =
                 lean: vi.fn().mockResolvedValue([
                   {
                     _id: "60d5ec49f1b2c8b1f8e4e1a1",
-                    email: "admin@apexschool.com",
+                    email: "admin@swatideal.com",
                     role: ROLES.SUPER_ADMIN,
                   },
                 ]),

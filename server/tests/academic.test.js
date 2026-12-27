@@ -183,7 +183,7 @@ describe("Unit 2: Academic Structure & Settings API", () => {
       vi.spyOn(School, "findById").mockReturnValue({
         lean: vi.fn().mockResolvedValue({
           _id: schoolId,
-          name: "Apex International School",
+          name: "Swat Ideal Academy",
           settings: {
             currency: "PKR",
             timezone: "Asia/Karachi",
@@ -199,7 +199,7 @@ describe("Unit 2: Academic Structure & Settings API", () => {
         .set("Authorization", `Bearer ${teacherToken}`);
 
       expect(res.status).toBe(200);
-      expect(res.body.data.name).toBe("Apex International School");
+      expect(res.body.data.name).toBe("Swat Ideal Academy");
       expect(res.body.data.settings.currency).toBe("PKR");
     });
 
@@ -208,7 +208,7 @@ describe("Unit 2: Academic Structure & Settings API", () => {
 
       const mockSchool = {
         _id: schoolId,
-        name: "Apex International School",
+        name: "Swat Ideal Academy",
         settings: {
           currency: "PKR",
           attendanceEditDays: 2,
@@ -216,7 +216,7 @@ describe("Unit 2: Academic Structure & Settings API", () => {
         save: vi.fn().mockResolvedValue(true),
         toJSON: () => ({
           _id: schoolId,
-          name: "Apex International School",
+          name: "Swat Ideal Academy",
           settings: {
             currency: "PKR",
             attendanceEditDays: 3,

@@ -320,7 +320,7 @@ export class ReportService {
     // Fallback
     return {
       role: user.role,
-      message: "Welcome to Apex International School Portal.",
+      message: "Welcome to Swat Ideal Academy Portal.",
     };
   }
 

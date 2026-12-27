@@ -427,11 +427,11 @@ html.dark .pure-white-paper tbody tr:hover {
   }
 
   .nav-link-inactive {
-    @apply text-slate-300 hover:bg-white/10 hover:text-white;
+    @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white;
   }
 
   .nav-link-active {
-    @apply font-semibold text-white dark:text-white;
+    @apply font-semibold text-brand-700 dark:text-white;
   }
 
   .table-wrap {

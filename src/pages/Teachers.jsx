@@ -620,7 +620,7 @@ export default function Teachers({ globalQuery }) {
                 onChange={(e) =>
                   setFormData({ ...formData, email: e.target.value })
                 }
-                placeholder="teacher@apexschool.com"
+                placeholder="teacher@swatideal.com"
                 className="input"
               />
             </div>

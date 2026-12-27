@@ -58,7 +58,7 @@ describe("Unit 1: User Management & RBAC Protection", () => {
         lean: vi.fn().mockResolvedValue([
           {
             _id: "60d5ec49f1b2c8b1f8e4e1a1",
-            email: "admin@apexschool.com",
+            email: "admin@swatideal.com",
             role: ROLES.ADMIN,
             status: USER_STATUS.ACTIVE,
           },
@@ -97,7 +97,7 @@ describe("Unit 1: User Management & RBAC Protection", () => {
         .post("/api/v1/users")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({
-          email: "newsuper@apexschool.com",
+          email: "newsuper@swatideal.com",
           password: "SuperSecret123!",
           role: ROLES.SUPER_ADMIN,
         });
@@ -112,12 +112,12 @@ describe("Unit 1: User Management & RBAC Protection", () => {
       vi.spyOn(User, "findOne").mockResolvedValue(null);
       vi.spyOn(User, "create").mockResolvedValue({
         _id: "60d5ec49f1b2c8b1f8e4e199",
-        email: "newteacher@apexschool.com",
+        email: "newteacher@swatideal.com",
         role: ROLES.TEACHER,
         status: USER_STATUS.ACTIVE,
         toJSON: () => ({
           _id: "60d5ec49f1b2c8b1f8e4e199",
-          email: "newteacher@apexschool.com",
+          email: "newteacher@swatideal.com",
           role: ROLES.TEACHER,
           status: USER_STATUS.ACTIVE,
         }),
@@ -127,14 +127,14 @@ describe("Unit 1: User Management & RBAC Protection", () => {
         .post("/api/v1/users")
         .set("Authorization", `Bearer ${superAdminToken}`)
         .send({
-          email: "newteacher@apexschool.com",
+          email: "newteacher@swatideal.com",
           password: "TeacherPassword123!",
           role: ROLES.TEACHER,
         });
 
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
-      expect(res.body.data.email).toBe("newteacher@apexschool.com");
+      expect(res.body.data.email).toBe("newteacher@swatideal.com");
     });
   });
 });

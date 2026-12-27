@@ -14,13 +14,13 @@ import { ROLES, USER_STATUS } from "../constants/index.js";
 export async function seedDemoAccounts() {
   console.log("🌱 Starting Demo Accounts seed process...");
 
-  // 1. Ensure Default School exists
-  let school = await School.findOne({ code: "APEX" });
+  // 1. Ensure Default School exists (find SWAT or legacy APEX and update branding)
+  let school = await School.findOne({ code: { $in: ["SWAT", "APEX"] } });
   if (!school) {
     school = await School.create({
-      name: "Apex International School",
-      code: "APEX",
-      address: "Main Campus, Education City",
+      name: "Swat Ideal Academy",
+      code: "SWAT",
+      address: "Ghar Shin, Swat",
       phone: "+92 300 0000000",
       settings: {
         currency: "PKR",
@@ -32,6 +32,11 @@ export async function seedDemoAccounts() {
       },
     });
     console.log(`✅ Default school created: ${school.name}`);
+  } else if (school.name !== "Swat Ideal Academy" || school.code !== "SWAT") {
+    school.name = "Swat Ideal Academy";
+    school.code = "SWAT";
+    school.address = "Ghar Shin, Swat";
+    await school.save();
   }
 
   // 2. Ensure Academic Year & Classes exist
@@ -70,8 +75,12 @@ export async function seedDemoAccounts() {
   const salt = await bcrypt.genSalt(12);
 
   // 3. Ensure Super Admin exists
-  const adminEmail = process.env.SEED_ADMIN_EMAIL || "admin@apexschool.com";
-  let superAdmin = await User.findOne({ email: adminEmail });
+  const adminEmail = process.env.SEED_ADMIN_EMAIL || "admin@swatideal.com";
+  let superAdmin = await User.findOne({ email: { $in: [adminEmail, "admin@apexschool.com"] } });
+  if (superAdmin && superAdmin.email !== adminEmail && !(await User.findOne({ email: adminEmail }))) {
+    superAdmin.email = adminEmail;
+    await superAdmin.save();
+  }
   if (!superAdmin) {
     const passwordHash = await bcrypt.hash("Admin@123456", salt);
     superAdmin = await User.create({
@@ -87,9 +96,17 @@ export async function seedDemoAccounts() {
   }
 
   // 4. Ensure Teacher exists
-  const teacherEmail = "teacher@apexschool.com";
-  let teacherUser = await User.findOne({ email: teacherEmail });
-  let teacherStaff = await Staff.findOne({ schoolId: school._id, email: teacherEmail });
+  const teacherEmail = "teacher@swatideal.com";
+  let teacherUser = await User.findOne({ email: { $in: [teacherEmail, "teacher@apexschool.com"] } });
+  if (teacherUser && teacherUser.email !== teacherEmail && !(await User.findOne({ email: teacherEmail }))) {
+    teacherUser.email = teacherEmail;
+    await teacherUser.save();
+  }
+  let teacherStaff = await Staff.findOne({ schoolId: school._id, email: { $in: [teacherEmail, "teacher@apexschool.com"] } });
+  if (teacherStaff && teacherStaff.email !== teacherEmail) {
+    teacherStaff.email = teacherEmail;
+    await teacherStaff.save();
+  }
   if (!teacherStaff) {
     teacherStaff = await Staff.create({
       schoolId: school._id,
@@ -125,9 +142,17 @@ export async function seedDemoAccounts() {
   await sectionA.save();
 
   // 5. Ensure Accountant exists
-  const accountantEmail = "accountant@apexschool.com";
-  let accountantUser = await User.findOne({ email: accountantEmail });
-  let accountantStaff = await Staff.findOne({ schoolId: school._id, email: accountantEmail });
+  const accountantEmail = "accountant@swatideal.com";
+  let accountantUser = await User.findOne({ email: { $in: [accountantEmail, "accountant@apexschool.com"] } });
+  if (accountantUser && accountantUser.email !== accountantEmail && !(await User.findOne({ email: accountantEmail }))) {
+    accountantUser.email = accountantEmail;
+    await accountantUser.save();
+  }
+  let accountantStaff = await Staff.findOne({ schoolId: school._id, email: { $in: [accountantEmail, "accountant@apexschool.com"] } });
+  if (accountantStaff && accountantStaff.email !== accountantEmail) {
+    accountantStaff.email = accountantEmail;
+    await accountantStaff.save();
+  }
   if (!accountantStaff) {
     accountantStaff = await Staff.create({
       schoolId: school._id,
@@ -159,8 +184,12 @@ export async function seedDemoAccounts() {
   }
 
   // 6. Ensure Parent exists with 2 children
-  const parentEmail = "parent@apexschool.com";
-  let parentGuardian = await Guardian.findOne({ schoolId: school._id, email: parentEmail });
+  const parentEmail = "parent@swatideal.com";
+  let parentGuardian = await Guardian.findOne({ schoolId: school._id, email: { $in: [parentEmail, "parent@apexschool.com"] } });
+  if (parentGuardian && parentGuardian.email !== parentEmail) {
+    parentGuardian.email = parentEmail;
+    await parentGuardian.save();
+  }
   if (!parentGuardian) {
     parentGuardian = await Guardian.create({
       schoolId: school._id,
@@ -228,7 +257,11 @@ export async function seedDemoAccounts() {
     });
   }
 
-  let parentUser = await User.findOne({ email: parentEmail });
+  let parentUser = await User.findOne({ email: { $in: [parentEmail, "parent@apexschool.com"] } });
+  if (parentUser && parentUser.email !== parentEmail && !(await User.findOne({ email: parentEmail }))) {
+    parentUser.email = parentEmail;
+    await parentUser.save();
+  }
   if (!parentUser) {
     const passwordHash = await bcrypt.hash("Parent@123", salt);
     parentUser = await User.create({
@@ -245,8 +278,12 @@ export async function seedDemoAccounts() {
   }
 
   // 7. Ensure Student account exists (linked to Hamza Rashid)
-  const studentEmail = "student@apexschool.com";
-  let studentUser = await User.findOne({ email: studentEmail });
+  const studentEmail = "student@swatideal.com";
+  let studentUser = await User.findOne({ email: { $in: [studentEmail, "student@apexschool.com"] } });
+  if (studentUser && studentUser.email !== studentEmail && !(await User.findOne({ email: studentEmail }))) {
+    studentUser.email = studentEmail;
+    await studentUser.save();
+  }
   if (!studentUser) {
     const passwordHash = await bcrypt.hash("Student@123", salt);
     studentUser = await User.create({
