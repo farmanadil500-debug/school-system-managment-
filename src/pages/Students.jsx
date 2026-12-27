@@ -21,7 +21,6 @@ import { Avatar, EmptyState, SectionHeader, StatusBadge } from "../components/ui
 import { apiFetch } from "../lib/api-client";
 import {
   fetchStudentsAPI,
-  admitStudentAPI,
   updateStudentAPI,
   getStudentByIdAPI,
   promoteStudentsAPI,
@@ -31,16 +30,10 @@ import { useAuth } from "../lib/auth-context";
 import { can, ROLES } from "../lib/permissions";
 import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
 
-export default function Students({ globalQuery, openAdd, onOpenAdd, onCloseAdd, onView }) {
+export default function Students({ globalQuery, onOpenAdd, onView }) {
   const { push } = useToast();
   const { user } = useAuth();
   const canManage = can(user, "students:write");
-  const [localOpenAdd, setLocalOpenAdd] = useState(false);
-  const isAddModalOpen = Boolean(openAdd || localOpenAdd);
-  const closeAddModal = () => {
-    setLocalOpenAdd(false);
-    onCloseAdd?.();
-  };
 
   const [selectedClassId, setSelectedClassId] = useState("All");
   const [selectedSectionId, setSelectedSectionId] = useState("All");
@@ -190,7 +183,7 @@ export default function Students({ globalQuery, openAdd, onOpenAdd, onCloseAdd, 
             {canManage && (
               <button
                 type="button"
-                onClick={() => (onOpenAdd ? onOpenAdd() : setLocalOpenAdd(true))}
+                onClick={() => onOpenAdd?.()}
                 className="btn-primary"
               >
                 <Plus className="h-4 w-4" /> New Admission
@@ -363,21 +356,6 @@ export default function Students({ globalQuery, openAdd, onOpenAdd, onCloseAdd, 
         </table>
       </div>
 
-      {/* Admission Modal */}
-      {isAddModalOpen && (
-        <AdmissionModal
-          classes={classes}
-          onClose={closeAddModal}
-          onSuccess={() => {
-            closeAddModal();
-            invalidateCachePrefix("students:");
-            invalidateCachePrefix("reports:");
-            loadStudents();
-            push("Student admitted successfully!", "success");
-          }}
-        />
-      )}
-
       {/* Edit Student Modal */}
       {editTarget && (
         <EditStudentModal
@@ -408,256 +386,6 @@ export default function Students({ globalQuery, openAdd, onOpenAdd, onCloseAdd, 
           }}
         />
       )}
-    </div>
-  );
-}
-
-// ─── Admission Modal ──────────────────────────────────────────────────────────
-
-function AdmissionModal({ classes, onClose, onSuccess }) {
-  const [name, setName] = useState("");
-  const [dob, setDob] = useState("2015-05-10");
-  const [gender, setGender] = useState("male");
-  const [classId, setClassId] = useState(classes[0]?._id || "");
-  const [sectionId, setSectionId] = useState(classes[0]?.sections?.[0]?._id || "");
-  const [guardianName, setGuardianName] = useState("");
-  const [guardianRelation, setGuardianRelation] = useState("father");
-  const [guardianPhone, setGuardianPhone] = useState("");
-  const [address, setAddress] = useState("");
-  const [bloodGroup, setBloodGroup] = useState("A+");
-  const [createParentLogin, setCreateParentLogin] = useState(true);
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!classId && classes.length > 0) {
-      setClassId(classes[0]._id);
-      setSectionId(classes[0]?.sections?.[0]?._id || "");
-    }
-  }, [classes, classId]);
-
-  const activeClass = classes.find((c) => c._id === classId);
-  const sectionsForClass = activeClass?.sections || [];
-
-  const handleClassChange = (newClassId) => {
-    setClassId(newClassId);
-    const cls = classes.find((c) => c._id === newClassId);
-    if (cls?.sections?.length) {
-      setSectionId(cls.sections[0]._id);
-    } else {
-      setSectionId("");
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-
-    if (!sectionId) {
-      setError("Please select a class that contains at least one section.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      await admitStudentAPI({
-        name,
-        dob,
-        gender,
-        classId,
-        sectionId,
-        address,
-        bloodGroup,
-        guardian: {
-          name: guardianName,
-          relation: guardianRelation,
-          phone: guardianPhone,
-        },
-        createParentLogin,
-      });
-      onSuccess();
-    } catch (err) {
-      setError(err.message || "Failed to admit student");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in overflow-y-auto">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl my-8 max-h-[90vh] overflow-y-auto">
-        <h3 className="text-lg font-bold text-slate-900">New Student Admission</h3>
-        <p className="text-xs text-slate-500">
-          Enrolls student and issues an official sequence-generated Admission Number
-        </p>
-
-        {classes.length === 0 && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
-            <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
-            <span>
-              No classes or sections found. Please add a Class and Section in Settings first before admitting students.
-            </span>
-          </div>
-        )}
-
-        {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2">
-              <label className="label">Student Full Name *</label>
-              <input
-                required
-                placeholder="e.g. Zainab Bibi"
-                className="input"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label className="label">Date of Birth *</label>
-              <input
-                type="date"
-                required
-                className="input"
-                value={dob}
-                onChange={(e) => setDob(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label className="label">Gender *</label>
-              <select
-                className="input"
-                value={gender}
-                onChange={(e) => setGender(e.target.value)}
-              >
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
-            <div>
-              <label className="label">Grade Level / Class *</label>
-              <select
-                required
-                className="input"
-                value={classId}
-                onChange={(e) => handleClassChange(e.target.value)}
-              >
-                {classes.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="label">Section *</label>
-              <select
-                required
-                className="input"
-                value={sectionId}
-                onChange={(e) => setSectionId(e.target.value)}
-              >
-                {sectionsForClass.length === 0 ? (
-                  <option value="">No sections available</option>
-                ) : (
-                  sectionsForClass.map((s) => (
-                    <option key={s._id} value={s._id}>
-                      Sec {s.name} ({s.capacity} max)
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
-          </div>
-
-          <div className="border-t border-slate-100 pt-3 space-y-3">
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-              Guardian Details
-            </h4>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="label">Guardian Name *</label>
-                <input
-                  required
-                  placeholder="Parent / Guardian name"
-                  className="input"
-                  value={guardianName}
-                  onChange={(e) => setGuardianName(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <label className="label">Relation</label>
-                <select
-                  className="input"
-                  value={guardianRelation}
-                  onChange={(e) => setGuardianRelation(e.target.value)}
-                >
-                  <option value="father">Father</option>
-                  <option value="mother">Mother</option>
-                  <option value="guardian">Guardian</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-
-              <div className="col-span-2">
-                <label className="label">Primary Phone (For SMS & Portal Login) *</label>
-                <input
-                  required
-                  placeholder="e.g. +92 300 1234567"
-                  className="input"
-                  value={guardianPhone}
-                  onChange={(e) => setGuardianPhone(e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 pt-1">
-            <input
-              type="checkbox"
-              id="createParent"
-              checked={createParentLogin}
-              onChange={(e) => setCreateParentLogin(e.target.checked)}
-              className="rounded text-brand-600"
-            />
-            <label htmlFor="createParent" className="text-xs font-semibold text-slate-700">
-              Create Parent Portal Login Account (Password: Parent@123)
-            </label>
-          </div>
-
-          <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="btn-primary"
-            >
-              {isSubmitting ? "Processing…" : "Admit Student"}
-            </button>
-          </div>
-        </form>
-      </div>
     </div>
   );
 }

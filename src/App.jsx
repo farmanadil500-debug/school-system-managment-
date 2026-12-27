@@ -5,6 +5,7 @@ import { ToastProvider } from "./components/Toast";
 import Dashboard from "./pages/Dashboard";
 import Portal from "./pages/Portal";
 import Students, { StudentProfileModal } from "./pages/Students";
+import StudentAdmission from "./pages/StudentAdmission";
 import Teachers from "./pages/Teachers";
 import Attendance from "./pages/Attendance";
 import Fees from "./pages/Fees";
@@ -81,7 +82,6 @@ function MainApp() {
 
   const [students, setStudents] = useState(STUDENTS);
   const [_isBackendConnected, setIsBackendConnected] = useState(false);
-  const [addStudentOpen, setAddStudentOpen] = useState(false);
   const [viewStudent, setViewStudent] = useState(null);
   const [collectFeeOpen, setCollectFeeOpen] = useState(false);
 
@@ -148,8 +148,8 @@ function MainApp() {
   };
 
   const newAdmission = () => {
-    setActive("students");
-    setAddStudentOpen(true);
+    setActive("student-admission");
+    setMobileOpen(false);
   };
 
   const collectFee = () => {
@@ -182,10 +182,18 @@ function MainApp() {
           <RequireRole roles={[ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEACHER]}>
             <Students
               globalQuery={query}
-              openAdd={addStudentOpen}
-              onOpenAdd={() => setAddStudentOpen(true)}
-              onCloseAdd={() => setAddStudentOpen(false)}
+              onOpenAdd={newAdmission}
               onView={setViewStudent}
+            />
+          </RequireRole>
+        );
+      case "student-admission":
+        return (
+          <RequireRole roles={[ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEACHER]}>
+            <StudentAdmission
+              onCancel={() => setActive("students")}
+              onSuccess={() => setActive("students")}
+              onGoToSettings={() => setActive("settings")}
             />
           </RequireRole>
         );
@@ -264,7 +272,7 @@ function MainApp() {
   return (
     <div className="flex h-screen overflow-hidden bg-[#eef2f6] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <Sidebar
-        active={active}
+        active={active === "student-admission" ? "students" : active}
         onNavigate={navigate}
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed((c) => !c)}

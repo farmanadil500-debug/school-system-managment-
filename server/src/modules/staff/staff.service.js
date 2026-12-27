@@ -124,6 +124,7 @@ export class StaffService {
         { name: { $regex: cleanQ, $options: "i" } },
         { employeeNo: { $regex: cleanQ, $options: "i" } },
         { phone: { $regex: cleanQ, $options: "i" } },
+        { email: { $regex: cleanQ, $options: "i" } },
       ];
     }
 

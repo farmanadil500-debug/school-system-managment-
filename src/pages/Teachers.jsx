@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Search,
   Mail,
@@ -17,8 +17,11 @@ import {
   BookOpen,
   Shield,
   UserCheck,
+  Users,
+  RotateCcw,
 } from "lucide-react";
 import Modal from "../components/Modal";
+import CustomSelect from "../components/CustomSelect";
 import { useToast } from "../components/Toast";
 import { Avatar, EmptyState, SectionHeader, StatusBadge } from "../components/ui";
 import { TEACHERS } from "../data/mock";
@@ -34,20 +37,40 @@ import { can, ROLES } from "../lib/permissions";
 import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
 
 const STAFF_TYPES = [
-  { value: "All", label: "All Staff Roles" },
-  { value: "teacher", label: "Teachers" },
-  { value: "accountant", label: "Accountants" },
-  { value: "admin", label: "Administrators" },
-  { value: "support", label: "Support Staff" },
+  { value: "All", label: "All Staff Roles", icon: Users },
+  { value: "teacher", label: "Teachers", icon: BookOpen },
+  { value: "accountant", label: "Accountants", icon: DollarSign },
+  { value: "admin", label: "Administrators", icon: Shield },
+  { value: "support", label: "Support Staff", icon: Briefcase },
 ];
+
+const STAFF_TYPE_LABELS = {
+  teacher: "Teacher",
+  accountant: "Accountant",
+  admin: "Administrator",
+  support: "Support Staff",
+};
 
 const STATUS_OPTIONS = [
   { value: "All", label: "All Statuses" },
-  { value: "active", label: "Active" },
-  { value: "inactive", label: "Inactive" },
-  { value: "on_leave", label: "On Leave" },
-  { value: "terminated", label: "Terminated" },
+  { value: "active", label: "Active", dotClass: "bg-emerald-500" },
+  { value: "inactive", label: "Inactive", dotClass: "bg-slate-400" },
+  { value: "on_leave", label: "On Leave", dotClass: "bg-amber-500" },
+  { value: "terminated", label: "Terminated", dotClass: "bg-rose-500" },
 ];
+
+function getStatusDisplay(status) {
+  switch ((status || "").toLowerCase()) {
+    case "active":
+      return "Active";
+    case "on_leave":
+      return "On Leave";
+    case "terminated":
+      return "Terminated";
+    default:
+      return "Inactive";
+  }
+}
 
 const TYPE_BADGE_STYLES = {
   teacher: "bg-blue-50 text-blue-700 ring-1 ring-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-800",
@@ -66,10 +89,11 @@ export default function Teachers({ globalQuery }) {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
-  const staffCacheKey = `staff:list:${typeFilter}:${statusFilter}:${globalQuery || search}`;
+  const staffCacheKey = "staff:list:all";
 
   const [staffList, setStaffList] = useState(() => getCachedData(staffCacheKey) || []);
   const [isLoading, setIsLoading] = useState(() => getCachedData(staffCacheKey) === undefined);
+  const latestRequestRef = useRef(0);
 
   // Modals state
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -104,8 +128,9 @@ export default function Teachers({ globalQuery }) {
     salary: "",
   });
 
-  // Load Staff Members from Backend API (SWR cached — instant revisit + silent background check)
+  // Load complete staff directory from Backend API once & cache (SWR — instant filtering + silent background sync)
   const loadStaff = async ({ showSpinner = false } = {}) => {
+    const reqId = ++latestRequestRef.current;
     const cached = getCachedData(staffCacheKey);
     if (cached !== undefined && !showSpinner) {
       setStaffList(cached);
@@ -115,17 +140,31 @@ export default function Teachers({ globalQuery }) {
     }
 
     try {
-      const res = await fetchStaffAPI({
-        staffType: typeFilter !== "All" ? typeFilter : undefined,
-        status: statusFilter !== "All" ? statusFilter : undefined,
-        q: globalQuery || search || undefined,
-        limit: 100,
-      });
+      const firstPage = await fetchStaffAPI({ page: 1, limit: 100 });
+      if (reqId !== latestRequestRef.current) return;
 
-      if (res?.data && res.data.length > 0) {
-        setCachedData(staffCacheKey, res.data);
-        setStaffList(res.data);
-      } else if (!globalQuery && !search && typeFilter === "All" && statusFilter === "All") {
+      let allStaff = Array.isArray(firstPage?.data) ? [...firstPage.data] : [];
+      const total = firstPage?.meta?.total || allStaff.length;
+      const totalPages = Math.ceil(total / 100);
+
+      if (totalPages > 1) {
+        const remaining = await Promise.all(
+          Array.from({ length: totalPages - 1 }, (_, i) =>
+            fetchStaffAPI({ page: i + 2, limit: 100 })
+          )
+        );
+        if (reqId !== latestRequestRef.current) return;
+        for (const pageRes of remaining) {
+          if (Array.isArray(pageRes?.data)) {
+            allStaff = allStaff.concat(pageRes.data);
+          }
+        }
+      }
+
+      if (allStaff.length > 0) {
+        setCachedData(staffCacheKey, allStaff);
+        setStaffList(allStaff);
+      } else {
         const fallback = TEACHERS.map((t) => ({
           _id: `mock-${t.id}`,
           employeeNo: `EMP-00${t.id}`,
@@ -142,12 +181,9 @@ export default function Teachers({ globalQuery }) {
         }));
         setCachedData(staffCacheKey, fallback);
         setStaffList(fallback);
-      } else {
-        const list = res?.data || [];
-        setCachedData(staffCacheKey, list);
-        setStaffList(list);
       }
     } catch (_err) {
+      if (reqId !== latestRequestRef.current) return;
       if (cached === undefined) {
         const fallback = TEACHERS.map((t) => ({
           _id: `mock-${t.id}`,
@@ -168,15 +204,17 @@ export default function Teachers({ globalQuery }) {
         push("Showing cached staff directory — could not refresh right now.", "warning");
       }
     } finally {
-      setIsLoading(false);
+      if (reqId === latestRequestRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     loadStaff();
-  }, [typeFilter, statusFilter, globalQuery, search]);
+  }, []);
 
-  // Client-side search and filtering for instant responsiveness
+  // Client-side search and filtering for instant, race-free responsiveness
   const filteredStaff = useMemo(() => {
     const q = (globalQuery || search || "").trim().toLowerCase();
     return staffList.filter((s) => {
@@ -185,19 +223,51 @@ export default function Teachers({ globalQuery }) {
         s.name?.toLowerCase().includes(q) ||
         s.employeeNo?.toLowerCase().includes(q) ||
         s.phone?.toLowerCase().includes(q) ||
-        s.email?.toLowerCase().includes(q);
+        s.email?.toLowerCase().includes(q) ||
+        s.qualification?.toLowerCase().includes(q) ||
+        s.classTeacherOf?.toLowerCase().includes(q);
 
+      const normalizedType = (s.staffType || "").toLowerCase();
       const matchType =
-        typeFilter === "All" ||
-        s.staffType?.toLowerCase() === typeFilter.toLowerCase();
+        typeFilter === "All" || normalizedType === typeFilter.toLowerCase();
 
+      const normalizedStatus = (s.status || "").toLowerCase();
       const matchStatus =
         statusFilter === "All" ||
-        s.status?.toLowerCase() === statusFilter.toLowerCase();
+        normalizedStatus === statusFilter.toLowerCase();
 
       return matchQ && matchType && matchStatus;
     });
   }, [staffList, globalQuery, search, typeFilter, statusFilter]);
+
+  // Dynamic counts per role & status for dropdown badges
+  const roleFilterOptions = useMemo(
+    () =>
+      STAFF_TYPES.map((t) => ({
+        ...t,
+        count:
+          t.value === "All"
+            ? staffList.length
+            : staffList.filter(
+                (s) => (s.staffType || "").toLowerCase() === t.value.toLowerCase()
+              ).length,
+      })),
+    [staffList]
+  );
+
+  const statusFilterOptions = useMemo(
+    () =>
+      STATUS_OPTIONS.map((opt) => ({
+        ...opt,
+        count:
+          opt.value === "All"
+            ? staffList.length
+            : staffList.filter(
+                (s) => (s.status || "").toLowerCase() === opt.value.toLowerCase()
+              ).length,
+      })),
+    [staffList]
+  );
 
   // Open Add Modal
   const handleOpenAdd = () => {
@@ -335,12 +405,31 @@ export default function Teachers({ globalQuery }) {
   };
 
   const activeCount = staffList.filter((s) => s.status === "active").length;
+  const activeQueryText = (globalQuery || search || "").trim();
+  const hasActiveFilter =
+    typeFilter !== "All" || statusFilter !== "All" || Boolean(activeQueryText);
+  const selectedRoleLabel =
+    STAFF_TYPES.find((t) => t.value === typeFilter)?.label || "All Staff Roles";
+
+  const resetFilters = () => {
+    setTypeFilter("All");
+    setStatusFilter("All");
+    setSearch("");
+  };
 
   return (
     <div className="space-y-6">
       <SectionHeader
         title="Staff & Faculty Directory"
-        subtitle={`${staffList.length} staff members · Academic teachers and institutional staff`}
+        subtitle={
+          hasActiveFilter
+            ? `Showing ${filteredStaff.length} of ${staffList.length} staff ${
+                staffList.length === 1 ? "member" : "members"
+              } · ${selectedRoleLabel}`
+            : `${staffList.length} staff ${
+                staffList.length === 1 ? "member" : "members"
+              } · Academic teachers and institutional staff`
+        }
         action={
           <div className="flex items-center gap-3">
             <span className="badge bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800">
@@ -374,30 +463,24 @@ export default function Teachers({ globalQuery }) {
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <select
+          <div className="flex flex-wrap items-center gap-2.5">
+            <CustomSelect
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="input w-auto text-sm"
-            >
-              {STAFF_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
+              onChange={setTypeFilter}
+              options={roleFilterOptions}
+              icon={Users}
+              ariaLabel="Filter by staff role"
+              className="w-full sm:w-52"
+            />
 
-            <select
+            <CustomSelect
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="input w-auto text-sm"
-            >
-              {STATUS_OPTIONS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+              onChange={setStatusFilter}
+              options={statusFilterOptions}
+              align="right"
+              ariaLabel="Filter by staff status"
+              className="w-full sm:w-44"
+            />
           </div>
         </div>
       </div>
@@ -413,18 +496,34 @@ export default function Teachers({ globalQuery }) {
           <EmptyState
             icon={Briefcase}
             title="No staff members found"
-            subtitle="Try adjusting your search criteria or role filters."
+            subtitle={
+              hasActiveFilter
+                ? `No records match the current filter (${selectedRoleLabel}). Try clearing filters or adding a staff member.`
+                : "Get started by adding your first academic teacher or institutional staff member."
+            }
             action={
-              canManage && (
-                <button
-                  type="button"
-                  onClick={handleOpenAdd}
-                  className="btn-secondary"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add First Staff Member
-                </button>
-              )
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="btn-secondary"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    Show All Staff
+                  </button>
+                )}
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={handleOpenAdd}
+                    className="btn-primary"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Staff Member
+                  </button>
+                )}
+              </div>
             }
           />
         </div>
@@ -451,22 +550,14 @@ export default function Teachers({ globalQuery }) {
 
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`badge capitalize ${
+                        className={`badge ${
                           TYPE_BADGE_STYLES[staff.staffType] ||
                           TYPE_BADGE_STYLES.teacher
                         }`}
                       >
-                        {staff.staffType || "Staff"}
+                        {STAFF_TYPE_LABELS[staff.staffType] || staff.staffType || "Staff"}
                       </span>
-                      <StatusBadge
-                        status={
-                          staff.status === "active"
-                            ? "Active"
-                            : staff.status === "on_leave"
-                            ? "On Leave"
-                            : "Inactive"
-                        }
-                      />
+                      <StatusBadge status={getStatusDisplay(staff.status)} />
                     </div>
                   </div>
                 </div>
@@ -604,18 +695,15 @@ export default function Teachers({ globalQuery }) {
 
             <div>
               <label className="label">Staff Role / Type *</label>
-              <select
+              <CustomSelect
                 value={formData.staffType}
-                onChange={(e) =>
-                  setFormData({ ...formData, staffType: e.target.value })
+                onChange={(val) =>
+                  setFormData({ ...formData, staffType: val })
                 }
-                className="input"
-              >
-                <option value="teacher">Teacher (Faculty)</option>
-                <option value="accountant">Accountant</option>
-                <option value="admin">Administrator</option>
-                <option value="support">Support Staff</option>
-              </select>
+                options={STAFF_TYPES.filter((t) => t.value !== "All")}
+                ariaLabel="Select staff role"
+                className="w-full"
+              />
             </div>
 
             <div>
@@ -801,18 +889,15 @@ export default function Teachers({ globalQuery }) {
 
             <div>
               <label className="label">Status</label>
-              <select
+              <CustomSelect
                 value={editFormData.status}
-                onChange={(e) =>
-                  setEditFormData({ ...editFormData, status: e.target.value })
+                onChange={(val) =>
+                  setEditFormData({ ...editFormData, status: val })
                 }
-                className="input"
-              >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="on_leave">On Leave</option>
-                <option value="terminated">Terminated</option>
-              </select>
+                options={STATUS_OPTIONS.filter((s) => s.value !== "All")}
+                ariaLabel="Select staff status"
+                className="w-full"
+              />
             </div>
 
             <div>
@@ -930,18 +1015,14 @@ export default function Teachers({ globalQuery }) {
                     {viewTarget.employeeNo || "EMP-—"}
                   </span>
                   <span
-                    className={`badge capitalize ${
+                    className={`badge ${
                       TYPE_BADGE_STYLES[viewTarget.staffType] ||
                       TYPE_BADGE_STYLES.teacher
                     }`}
                   >
-                    {viewTarget.staffType || "Staff"}
+                    {STAFF_TYPE_LABELS[viewTarget.staffType] || viewTarget.staffType || "Staff"}
                   </span>
-                  <StatusBadge
-                    status={
-                      viewTarget.status === "active" ? "Active" : "Inactive"
-                    }
-                  />
+                  <StatusBadge status={getStatusDisplay(viewTarget.status)} />
                 </div>
               </div>
             </div>

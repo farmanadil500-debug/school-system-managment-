@@ -524,7 +524,7 @@ export default function Attendance({ students = [] }) {
       {/* ================= TAB 1: MARK ATTENDANCE ================= */}
       {activeTab === "mark" && (
         <div className="space-y-6">
-          {/* Controls Bar */}
+          {/* Controls Card */}
           <div className="card p-4">
             <div className="flex flex-col gap-4">
               {/* Row 1: Selectors and Primary Save Action */}
@@ -652,84 +652,85 @@ export default function Attendance({ students = [] }) {
             )}
           </div>
 
-          {/* Metric Summary Counters */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <p className="text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
-                Enrolled
-              </p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
-                {counts.total}
-              </p>
+          {/* Unified Lower Card: Metric Summary Counters + Student Roster Register */}
+          <div className="card overflow-hidden">
+            {/* Metric Summary Counters (Attached inside top of lower roster card with divider lines) */}
+            <div className="border-b border-slate-200 dark:border-slate-800">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-slate-200 dark:lg:divide-slate-800">
+                <div className="p-4 border-b border-r border-slate-200 lg:border-b-0 lg:border-r-0 dark:border-slate-800">
+                  <p className="text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
+                    Enrolled
+                  </p>
+                  <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                    {counts.total}
+                  </p>
+                </div>
+                <div className="p-4 border-b sm:border-r border-slate-200 lg:border-b-0 lg:border-r-0 dark:border-slate-800">
+                  <p className="text-xs font-bold text-emerald-800 uppercase dark:text-emerald-300">
+                    Present
+                  </p>
+                  <p className="mt-1 text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                    {counts.present}
+                  </p>
+                </div>
+                <div className="p-4 border-b border-r sm:border-r-0 border-slate-200 lg:border-b-0 lg:border-r-0 dark:border-slate-800">
+                  <p className="text-xs font-bold text-rose-800 uppercase dark:text-rose-300">
+                    Absent
+                  </p>
+                  <p className="mt-1 text-2xl font-black text-rose-600 dark:text-rose-400">
+                    {counts.absent}
+                  </p>
+                </div>
+                <div className="p-4 border-b sm:border-b-0 sm:border-r border-slate-200 lg:border-b-0 lg:border-r-0 dark:border-slate-800">
+                  <p className="text-xs font-bold text-amber-800 uppercase dark:text-amber-300">
+                    Late
+                  </p>
+                  <p className="mt-1 text-2xl font-black text-amber-600 dark:text-amber-400">
+                    {counts.late}
+                  </p>
+                </div>
+                <div className="p-4 border-r border-slate-200 lg:border-r-0 dark:border-slate-800">
+                  <p className="text-xs font-bold text-blue-800 uppercase dark:text-blue-300">
+                    On Leave
+                  </p>
+                  <p className="mt-1 text-2xl font-black text-blue-600 dark:text-blue-400">
+                    {counts.leave}
+                  </p>
+                </div>
+                <div className="p-4">
+                  <p className="text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
+                    Attendance %
+                  </p>
+                  <p
+                    className={`mt-1 text-2xl font-black ${
+                      counts.percentage >= 90
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : counts.percentage >= 75
+                        ? "text-brand-600 dark:text-brand-400"
+                        : "text-rose-600 dark:text-rose-400"
+                    }`}
+                  >
+                    {counts.percentage}%
+                  </p>
+                </div>
+              </div>
             </div>
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-sm dark:border-emerald-800/80 dark:bg-emerald-950/60">
-              <p className="text-xs font-bold text-emerald-800 uppercase dark:text-emerald-300">
-                Present
-              </p>
-              <p className="mt-1 text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                {counts.present}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 shadow-sm dark:border-rose-800/80 dark:bg-rose-950/60">
-              <p className="text-xs font-bold text-rose-800 uppercase dark:text-rose-300">
-                Absent
-              </p>
-              <p className="mt-1 text-2xl font-black text-rose-600 dark:text-rose-400">
-                {counts.absent}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-sm dark:border-amber-800/80 dark:bg-amber-950/60">
-              <p className="text-xs font-bold text-amber-800 uppercase dark:text-amber-300">
-                Late
-              </p>
-              <p className="mt-1 text-2xl font-black text-amber-600 dark:text-amber-400">
-                {counts.late}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 shadow-sm dark:border-blue-800/80 dark:bg-blue-950/60">
-              <p className="text-xs font-bold text-blue-800 uppercase dark:text-blue-300">
-                On Leave
-              </p>
-              <p className="mt-1 text-2xl font-black text-blue-600 dark:text-blue-400">
-                {counts.leave}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <p className="text-xs font-semibold text-slate-500 uppercase dark:text-slate-400">
-                Attendance %
-              </p>
-              <p
-                className={`mt-1 text-2xl font-black ${
-                  counts.percentage >= 90
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : counts.percentage >= 75
-                    ? "text-brand-600 dark:text-brand-400"
-                    : "text-rose-600 dark:text-rose-400"
-                }`}
-              >
-                {counts.percentage}%
-              </p>
-            </div>
-          </div>
 
-          {/* Student Roster Register */}
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-20">
-              <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
-              <p className="mt-3 text-sm text-slate-500">
-                Loading attendance roll-call…
-              </p>
-            </div>
-          ) : roster.length === 0 ? (
-            <div className="card">
+            {/* Student Roster Register */}
+            {isLoading ? (
+              <div className="flex flex-col items-center justify-center py-20">
+                <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
+                <p className="mt-3 text-sm text-slate-500">
+                  Loading attendance roll-call…
+                </p>
+              </div>
+            ) : roster.length === 0 ? (
               <EmptyState
                 icon={Users}
                 title="No students found in this section"
                 subtitle="Ensure students have been admitted or enrolled into this class and section."
               />
-            </div>
-          ) : (
-            <div className="card overflow-hidden">
+            ) : (
               <div className="table-wrap">
                 <table className="table">
                   <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -826,8 +827,8 @@ export default function Attendance({ students = [] }) {
                   </tbody>
                 </table>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 
