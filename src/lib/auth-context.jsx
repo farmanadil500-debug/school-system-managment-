@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { apiFetch, setAccessToken, setOnTokenExpired } from "./api-client";
+import { clearAllCache, setCacheScope } from "./data-cache";
 
 const AuthContext = createContext(null);
 
@@ -14,6 +15,8 @@ export function AuthProvider({ children }) {
       // Ignore network errors on logout
     } finally {
       setAccessToken(null);
+      clearAllCache();
+      setCacheScope("anon");
       setUser(null);
     }
   }, []);
@@ -21,6 +24,8 @@ export function AuthProvider({ children }) {
   // Set up token expiration callback
   useEffect(() => {
     setOnTokenExpired(() => {
+      clearAllCache();
+      setCacheScope("anon");
       setUser(null);
     });
   }, []);
@@ -34,6 +39,7 @@ export function AuthProvider({ children }) {
         const res = await apiFetch("/api/v1/auth/refresh", { method: "POST" });
         if (res?.data?.accessToken && isMounted) {
           setAccessToken(res.data.accessToken);
+          setCacheScope(res.data.user?._id || res.data.user?.email || "user");
           setUser(res.data.user);
         }
       } catch (_err) {
@@ -58,6 +64,7 @@ export function AuthProvider({ children }) {
 
     if (res?.data?.accessToken) {
       setAccessToken(res.data.accessToken);
+      setCacheScope(res.data.user?._id || res.data.user?.email || "user");
       setUser(res.data.user);
       return res.data.user;
     }

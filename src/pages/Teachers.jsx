@@ -31,6 +31,7 @@ import {
 } from "../lib/staff-api";
 import { useAuth } from "../lib/auth-context";
 import { can, ROLES } from "../lib/permissions";
+import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
 
 const STAFF_TYPES = [
   { value: "All", label: "All Staff Roles" },
@@ -62,11 +63,13 @@ export default function Teachers({ globalQuery }) {
   const isFinanceAdmin =
     user?.role === ROLES.SUPER_ADMIN || user?.role === ROLES.ADMIN;
 
-  const [staffList, setStaffList] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+  const staffCacheKey = `staff:list:${typeFilter}:${statusFilter}:${globalQuery || search}`;
+
+  const [staffList, setStaffList] = useState(() => getCachedData(staffCacheKey) || []);
+  const [isLoading, setIsLoading] = useState(() => getCachedData(staffCacheKey) === undefined);
 
   // Modals state
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -101,9 +104,16 @@ export default function Teachers({ globalQuery }) {
     salary: "",
   });
 
-  // Load Staff Members from Backend API (with fallback to mock data)
-  const loadStaff = async () => {
-    setIsLoading(true);
+  // Load Staff Members from Backend API (SWR cached — instant revisit + silent background check)
+  const loadStaff = async ({ showSpinner = false } = {}) => {
+    const cached = getCachedData(staffCacheKey);
+    if (cached !== undefined && !showSpinner) {
+      setStaffList(cached);
+      setIsLoading(false);
+    } else if (cached === undefined || showSpinner) {
+      setIsLoading(true);
+    }
+
     try {
       const res = await fetchStaffAPI({
         staffType: typeFilter !== "All" ? typeFilter : undefined,
@@ -113,9 +123,32 @@ export default function Teachers({ globalQuery }) {
       });
 
       if (res?.data && res.data.length > 0) {
+        setCachedData(staffCacheKey, res.data);
         setStaffList(res.data);
       } else if (!globalQuery && !search && typeFilter === "All" && statusFilter === "All") {
-        // Fallback to mock data if server staff directory is empty
+        const fallback = TEACHERS.map((t) => ({
+          _id: `mock-${t.id}`,
+          employeeNo: `EMP-00${t.id}`,
+          name: t.name,
+          staffType: "teacher",
+          phone: t.phone,
+          email: t.email,
+          qualification: t.qualification,
+          experience: t.experience,
+          salary: 40000 + t.id * 3000,
+          status: t.status === "Active" ? "active" : "on_leave",
+          classTeacherOf: t.class ? `${t.class} - Sec A` : null,
+          assignments: [{ subject: t.subject, section: "A" }],
+        }));
+        setCachedData(staffCacheKey, fallback);
+        setStaffList(fallback);
+      } else {
+        const list = res?.data || [];
+        setCachedData(staffCacheKey, list);
+        setStaffList(list);
+      }
+    } catch (_err) {
+      if (cached === undefined) {
         const fallback = TEACHERS.map((t) => ({
           _id: `mock-${t.id}`,
           employeeNo: `EMP-00${t.id}`,
@@ -132,25 +165,8 @@ export default function Teachers({ globalQuery }) {
         }));
         setStaffList(fallback);
       } else {
-        setStaffList(res?.data || []);
+        push("Showing cached staff directory — could not refresh right now.", "warning");
       }
-    } catch (_err) {
-      // Offline fallback
-      const fallback = TEACHERS.map((t) => ({
-        _id: `mock-${t.id}`,
-        employeeNo: `EMP-00${t.id}`,
-        name: t.name,
-        staffType: "teacher",
-        phone: t.phone,
-        email: t.email,
-        qualification: t.qualification,
-        experience: t.experience,
-        salary: 40000 + t.id * 3000,
-        status: t.status === "Active" ? "active" : "on_leave",
-        classTeacherOf: t.class ? `${t.class} - Sec A` : null,
-        assignments: [{ subject: t.subject, section: "A" }],
-      }));
-      setStaffList(fallback);
     } finally {
       setIsLoading(false);
     }
@@ -230,6 +246,7 @@ export default function Teachers({ globalQuery }) {
       };
 
       await createStaffAPI(payload);
+      invalidateCachePrefix("staff:");
       push("Staff member created successfully!", "success");
       setAddModalOpen(false);
       await loadStaff();
@@ -274,6 +291,7 @@ export default function Teachers({ globalQuery }) {
       };
 
       await updateStaffAPI(editTarget._id, payload);
+      invalidateCachePrefix("staff:");
       push("Staff member updated successfully!", "success");
       setEditTarget(null);
       await loadStaff();
@@ -291,6 +309,7 @@ export default function Teachers({ globalQuery }) {
     setIsSubmitting(true);
     try {
       await deleteStaffAPI(deactivateTarget._id);
+      invalidateCachePrefix("staff:");
       push(`"${deactivateTarget.name}" has been deactivated.`, "success");
       setDeactivateTarget(null);
       await loadStaff();

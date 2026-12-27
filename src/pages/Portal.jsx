@@ -30,43 +30,60 @@ import {
   fetchStudentExamsAPI,
   fetchStudentNoticesAPI,
 } from "../lib/portal-api";
+import { getCachedData, setCachedData } from "../lib/data-cache";
 
 export default function Portal() {
   const { user } = useAuth();
-  const [children, setChildren] = useState([]);
-  const [activeChildId, setActiveChildId] = useState(null);
+  const cachedChildren = getCachedData("portal:children");
+  const [children, setChildren] = useState(() => cachedChildren || []);
+  const [activeChildId, setActiveChildId] = useState(() => cachedChildren?.[0]?._id || null);
   const [activeTab, setActiveTab] = useState("overview"); // overview, attendance, fees, timetable, exams, notices
-  const [isLoadingChildren, setIsLoadingChildren] = useState(true);
+  const [isLoadingChildren, setIsLoadingChildren] = useState(() => cachedChildren === undefined);
 
   // Tab Data States
-  const [attendanceData, setAttendanceData] = useState(null);
   const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7)); // YYYY-MM
+  const childIdKey = activeChildId || "none";
+  const [attendanceData, setAttendanceData] = useState(
+    () => getCachedData(`portal:att:${childIdKey}:${selectedMonth}`) || null
+  );
   const [isLoadingAttendance, setIsLoadingAttendance] = useState(false);
 
-  const [feesData, setFeesData] = useState(null);
+  const [feesData, setFeesData] = useState(
+    () => getCachedData(`portal:fees:${childIdKey}`) || null
+  );
   const [isLoadingFees, setIsLoadingFees] = useState(false);
   const [selectedVoucherForReceipt, setSelectedVoucherForReceipt] = useState(null);
 
-  const [timetableData, setTimetableData] = useState(null);
+  const [timetableData, setTimetableData] = useState(
+    () => getCachedData(`portal:tt:${childIdKey}`) || null
+  );
   const [isLoadingTimetable, setIsLoadingTimetable] = useState(false);
   const [selectedDay, setSelectedDay] = useState("monday");
 
-  const [examsData, setExamsData] = useState([]);
+  const [examsData, setExamsData] = useState(
+    () => getCachedData(`portal:exams:${childIdKey}`) || []
+  );
   const [isLoadingExams, setIsLoadingExams] = useState(false);
   const [selectedExamId, setSelectedExamId] = useState(null);
 
-  const [noticesData, setNoticesData] = useState([]);
+  const [noticesData, setNoticesData] = useState(
+    () => getCachedData(`portal:notices:${childIdKey}`) || []
+  );
   const [isLoadingNotices, setIsLoadingNotices] = useState(false);
 
-  // Load children on mount
+  // Load children on mount (SWR cached)
   const loadChildren = async () => {
-    setIsLoadingChildren(true);
+    const existing = getCachedData("portal:children");
+    if (existing === undefined) {
+      setIsLoadingChildren(true);
+    }
     try {
       const res = await fetchMyChildrenAPI();
       if (res?.data && Array.isArray(res.data)) {
+        setCachedData("portal:children", res.data);
         setChildren(res.data);
         if (res.data.length > 0) {
-          setActiveChildId(res.data[0]._id);
+          setActiveChildId((prev) => prev || res.data[0]._id);
         }
       }
     } catch (_err) {
@@ -84,56 +101,107 @@ export default function Portal() {
     return children.find((c) => c._id === activeChildId) || children[0] || null;
   }, [children, activeChildId]);
 
-  // Load active tab data when active child or tab changes
+  // Load active tab data when active child or tab changes (SWR cached)
   useEffect(() => {
     if (!activeChild?._id) return;
+    const cid = activeChild._id;
 
     if (activeTab === "overview") {
-      // Preload overview components in parallel
-      fetchStudentAttendanceAPI(activeChild._id, selectedMonth)
-        .then((r) => setAttendanceData(r.data))
+      fetchStudentAttendanceAPI(cid, selectedMonth)
+        .then((r) => {
+          setCachedData(`portal:att:${cid}:${selectedMonth}`, r.data);
+          setAttendanceData(r.data);
+        })
         .catch(() => {});
-      fetchStudentFeesAPI(activeChild._id)
-        .then((r) => setFeesData(r.data))
+      fetchStudentFeesAPI(cid)
+        .then((r) => {
+          setCachedData(`portal:fees:${cid}`, r.data);
+          setFeesData(r.data);
+        })
         .catch(() => {});
-      fetchStudentTimetableAPI(activeChild._id)
-        .then((r) => setTimetableData(r.data))
+      fetchStudentTimetableAPI(cid)
+        .then((r) => {
+          setCachedData(`portal:tt:${cid}`, r.data);
+          setTimetableData(r.data);
+        })
         .catch(() => {});
-      fetchStudentNoticesAPI(activeChild._id)
-        .then((r) => setNoticesData(r.data))
+      fetchStudentNoticesAPI(cid)
+        .then((r) => {
+          setCachedData(`portal:notices:${cid}`, r.data);
+          setNoticesData(r.data);
+        })
         .catch(() => {});
-      fetchStudentExamsAPI(activeChild._id)
-        .then((r) => setExamsData(r.data || []))
+      fetchStudentExamsAPI(cid)
+        .then((r) => {
+          const next = r.data || [];
+          setCachedData(`portal:exams:${cid}`, next);
+          setExamsData(next);
+        })
         .catch(() => {});
     } else if (activeTab === "attendance") {
-      setIsLoadingAttendance(true);
-      fetchStudentAttendanceAPI(activeChild._id, selectedMonth)
-        .then((r) => setAttendanceData(r.data))
+      const k = `portal:att:${cid}:${selectedMonth}`;
+      const c = getCachedData(k);
+      if (c !== undefined) setAttendanceData(c);
+      else setIsLoadingAttendance(true);
+      fetchStudentAttendanceAPI(cid, selectedMonth)
+        .then((r) => {
+          setCachedData(k, r.data);
+          setAttendanceData(r.data);
+        })
+        .catch(() => {})
         .finally(() => setIsLoadingAttendance(false));
     } else if (activeTab === "fees") {
-      setIsLoadingFees(true);
-      fetchStudentFeesAPI(activeChild._id)
-        .then((r) => setFeesData(r.data))
+      const k = `portal:fees:${cid}`;
+      const c = getCachedData(k);
+      if (c !== undefined) setFeesData(c);
+      else setIsLoadingFees(true);
+      fetchStudentFeesAPI(cid)
+        .then((r) => {
+          setCachedData(k, r.data);
+          setFeesData(r.data);
+        })
+        .catch(() => {})
         .finally(() => setIsLoadingFees(false));
     } else if (activeTab === "timetable") {
-      setIsLoadingTimetable(true);
-      fetchStudentTimetableAPI(activeChild._id)
-        .then((r) => setTimetableData(r.data))
+      const k = `portal:tt:${cid}`;
+      const c = getCachedData(k);
+      if (c !== undefined) setTimetableData(c);
+      else setIsLoadingTimetable(true);
+      fetchStudentTimetableAPI(cid)
+        .then((r) => {
+          setCachedData(k, r.data);
+          setTimetableData(r.data);
+        })
+        .catch(() => {})
         .finally(() => setIsLoadingTimetable(false));
     } else if (activeTab === "exams") {
-      setIsLoadingExams(true);
-      fetchStudentExamsAPI(activeChild._id)
+      const k = `portal:exams:${cid}`;
+      const c = getCachedData(k);
+      if (c !== undefined) setExamsData(c);
+      else setIsLoadingExams(true);
+      fetchStudentExamsAPI(cid)
         .then((r) => {
-          setExamsData(r.data || []);
-          if (r.data && r.data.length > 0) {
-            setSelectedExamId(r.data[0].exam?._id || null);
+          const next = r.data || [];
+          setCachedData(k, next);
+          setExamsData(next);
+          if (next.length > 0) {
+            setSelectedExamId((prev) => prev || next[0].exam?._id || null);
           }
         })
+        .catch(() => {})
         .finally(() => setIsLoadingExams(false));
     } else if (activeTab === "notices") {
-      setIsLoadingNotices(true);
-      fetchStudentNoticesAPI(activeChild._id)
-        .then((r) => setNoticesData(r.data || []))
+      const k = `portal:notices:${cid}`;
+      const c = getCachedData(k);
+      if (c !== undefined) setNoticesData(c);
+      else setIsLoadingNotices(true);
+      fetchStudentNoticesAPI(cid)
+        .then((r) => {
+          const next = r.data || [];
+          setCachedData(k, next);
+          setNoticesData(next);
+        })
+        .catch(() => {})
         .finally(() => setIsLoadingNotices(false));
     }
   }, [activeChild, activeTab, selectedMonth]);

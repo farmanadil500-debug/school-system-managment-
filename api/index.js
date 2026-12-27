@@ -1,5 +1,6 @@
 import { connectDB } from "../server/src/config/db.js";
 import app from "../server/src/app.js";
+import { sanitizeServerError } from "../server/src/utils/error-sanitizer.js";
 
 // Ensure DB is connected before handling requests in Vercel Serverless
 export default async function handler(req, res) {
@@ -7,11 +8,12 @@ export default async function handler(req, res) {
     await connectDB();
   } catch (err) {
     console.error("Vercel DB connection error:", err.message);
-    return res.status(500).json({
+    const { statusCode, code, message } = sanitizeServerError(err);
+    return res.status(statusCode >= 500 ? statusCode : 503).json({
       success: false,
       error: {
-        code: "DATABASE_CONNECTION_ERROR",
-        message: "Database connection error: " + err.message,
+        code: code === "INTERNAL_SERVER_ERROR" ? "SERVICE_UNAVAILABLE" : code,
+        message,
       },
     });
   }

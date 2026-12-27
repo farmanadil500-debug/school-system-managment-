@@ -1,9 +1,10 @@
 import bcrypt from "bcryptjs";
 import { User } from "./user.model.js";
+import { Role } from "../role/role.model.js";
 import { RefreshToken } from "../auth/refresh-token.model.js";
 import { ApiError } from "../../utils/api-error.js";
 import { logAuditEvent } from "../../utils/audit.js";
-import { ROLES, USER_STATUS } from "../../constants/index.js";
+import { ROLES, ROLE_LIST, SYSTEM_ROLE_META, USER_STATUS } from "../../constants/index.js";
 
 export class UserService {
   /**
@@ -31,8 +32,20 @@ export class UserService {
       .select("-passwordHash -__v")
       .lean();
 
+    const hasCustomRoles = users.some((u) => !ROLE_LIST.includes(u.role));
+    let customRoleMap = {};
+    if (hasCustomRoles) {
+      const customRoles = await Role.find({ schoolId }).select("key name").lean();
+      customRoleMap = Object.fromEntries(customRoles.map((r) => [r.key, r.name]));
+    }
+
+    const enrichedUsers = users.map((u) => ({
+      ...u,
+      roleLabel: SYSTEM_ROLE_META[u.role]?.label || customRoleMap[u.role] || u.role,
+    }));
+
     return {
-      users,
+      users: enrichedUsers,
       meta: {
         page,
         limit,
@@ -63,6 +76,17 @@ export class UserService {
     }
     if (role === ROLES.ADMIN && actorRole !== ROLES.SUPER_ADMIN) {
       throw ApiError.forbidden("Only a super_admin can create an admin account");
+    }
+
+    // Validate custom role exists in this school
+    if (!ROLE_LIST.includes(role)) {
+      const customRole = await Role.findOne({ schoolId, key: role }).lean();
+      if (!customRole) {
+        throw ApiError.badRequest(
+          "Selected role type does not exist. Please create it in Role Types first.",
+          "INVALID_ROLE"
+        );
+      }
     }
 
     const normalizedEmail = email ? email.trim().toLowerCase() : undefined;
@@ -148,6 +172,16 @@ export class UserService {
     // Cannot promote to super_admin unless actor is super_admin
     if (role === ROLES.SUPER_ADMIN && actorRole !== ROLES.SUPER_ADMIN) {
       throw ApiError.forbidden("Cannot promote a user to super_admin");
+    }
+
+    if (role && !ROLE_LIST.includes(role)) {
+      const customRole = await Role.findOne({ schoolId, key: role }).lean();
+      if (!customRole) {
+        throw ApiError.badRequest(
+          "Selected role type does not exist. Please create it in Role Types first.",
+          "INVALID_ROLE"
+        );
+      }
     }
 
     const before = { role: user.role, status: user.status };

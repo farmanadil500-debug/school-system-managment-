@@ -1,4 +1,4 @@
-import { apiFetch } from "./api-client";
+import { apiFetch, apiDownloadFile } from "./api-client";
 
 export async function fetchDashboardStatsAPI() {
   return await apiFetch("/api/v1/dashboard/stats");
@@ -23,21 +23,10 @@ export async function downloadAttendanceReportCSV(params = {}) {
   if (params.startDate) query.append("startDate", params.startDate);
   if (params.endDate) query.append("endDate", params.endDate);
 
-  const res = await fetch(`/api/v1/reports/attendance/export/csv?${query.toString()}`, {
-    headers: {
-      Authorization: `Bearer ${window.__access_token || ""}`,
-    },
-  });
-
-  const blob = await res.blob();
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `attendance-report-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.URL.revokeObjectURL(url);
+  await apiDownloadFile(
+    `/api/v1/reports/attendance/export/csv?${query.toString()}`,
+    `attendance-report-${new Date().toISOString().slice(0, 10)}.csv`
+  );
 }
 
 export async function fetchFeeReportAPI(params = {}) {
@@ -57,21 +46,10 @@ export async function downloadFeeReportCSV(params = {}) {
   if (params.period && params.period !== "All") query.append("period", params.period);
   if (params.status && params.status !== "All") query.append("status", params.status);
 
-  const res = await fetch(`/api/v1/reports/fees/export/csv?${query.toString()}`, {
-    headers: {
-      Authorization: `Bearer ${window.__access_token || ""}`,
-    },
-  });
-
-  const blob = await res.blob();
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `fees-revenue-report-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.URL.revokeObjectURL(url);
+  await apiDownloadFile(
+    `/api/v1/reports/fees/export/csv?${query.toString()}`,
+    `fees-revenue-report-${new Date().toISOString().slice(0, 10)}.csv`
+  );
 }
 
 export async function fetchExamReportAPI(params = {}) {
@@ -89,19 +67,8 @@ export async function downloadExamReportCSV(params = {}) {
   if (params.classId && params.classId !== "All") query.append("classId", params.classId);
   if (params.sectionId && params.sectionId !== "All") query.append("sectionId", params.sectionId);
 
-  const res = await fetch(`/api/v1/reports/exams/export/csv?${query.toString()}`, {
-    headers: {
-      Authorization: `Bearer ${window.__access_token || ""}`,
-    },
-  });
-
-  const blob = await res.blob();
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `exam-results-report-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.URL.revokeObjectURL(url);
+  await apiDownloadFile(
+    `/api/v1/reports/exams/export/csv?${query.toString()}`,
+    `exam-results-report-${new Date().toISOString().slice(0, 10)}.csv`
+  );
 }

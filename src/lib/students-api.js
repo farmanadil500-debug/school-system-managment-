@@ -1,4 +1,4 @@
-import { apiFetch } from "./api-client";
+import { apiFetch, apiDownloadFile } from "./api-client";
 
 export async function fetchStudentsAPI(params = {}) {
   const query = new URLSearchParams();
@@ -44,24 +44,8 @@ export async function downloadStudentsCSVAPI(filters = {}) {
   if (filters.classId && filters.classId !== "All") query.append("classId", filters.classId);
   if (filters.sectionId && filters.sectionId !== "All") query.append("sectionId", filters.sectionId);
 
-  const API_BASE = import.meta.env.VITE_API_URL || "";
-  const url = `${API_BASE}/api/v1/students/export/csv?${query.toString()}`;
-
-  const res = await fetch(url, {
-    credentials: "include",
-  });
-
-  if (!res.ok) {
-    throw new Error("Failed to export students CSV");
-  }
-
-  const blob = await res.blob();
-  const downloadUrl = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = downloadUrl;
-  a.download = `students_roster_${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.URL.revokeObjectURL(downloadUrl);
+  await apiDownloadFile(
+    `/api/v1/students/export/csv?${query.toString()}`,
+    `students_roster_${new Date().toISOString().slice(0, 10)}.csv`
+  );
 }

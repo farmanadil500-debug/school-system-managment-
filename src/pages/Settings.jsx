@@ -16,49 +16,57 @@ import { apiFetch } from "../lib/api-client";
 import { useToast } from "../components/Toast";
 import { useAuth } from "../lib/auth-context";
 import { can } from "../lib/permissions";
+import { getCachedData, setCachedData } from "../lib/data-cache";
 
 export default function Settings() {
   const { push } = useToast();
   const { user } = useAuth();
   const isAuthorized = can(user, "school:update");
 
+  const cachedSettings = getCachedData("settings:all");
   const [activeTab, setActiveTab] = useState("profile"); // profile | years | classes | subjects
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => cachedSettings === undefined);
   const [isSaving, setIsSaving] = useState(false);
 
   // School Profile & Settings State
-  const [schoolData, setSchoolData] = useState({
-    name: "Swat Ideal Academy",
-    code: "SWAT",
-    phone: "",
-    address: "",
-    settings: {
-      currency: "PKR",
-      timezone: "Asia/Karachi",
-      gradingScheme: "standard",
-      feeDueDay: 10,
-      lateFine: 500,
-      attendanceEditDays: 2,
-    },
-  });
+  const [schoolData, setSchoolData] = useState(
+    () =>
+      cachedSettings?.school || {
+        name: "Swat Ideal Academy",
+        code: "SWAT",
+        phone: "",
+        address: "",
+        settings: {
+          currency: "PKR",
+          timezone: "Asia/Karachi",
+          gradingScheme: "standard",
+          feeDueDay: 10,
+          lateFine: 500,
+          attendanceEditDays: 2,
+        },
+      }
+  );
 
   // Academic Years State
-  const [years, setYears] = useState([]);
+  const [years, setYears] = useState(() => cachedSettings?.years || []);
   const [createYearOpen, setCreateYearOpen] = useState(false);
 
   // Classes & Sections State
-  const [classes, setClasses] = useState([]);
+  const [classes, setClasses] = useState(() => cachedSettings?.classes || []);
   const [createClassOpen, setCreateClassOpen] = useState(false);
   const [createSectionOpen, setCreateSectionOpen] = useState(null); // classId when open
 
   // Subjects State
-  const [subjects, setSubjects] = useState([]);
+  const [subjects, setSubjects] = useState(() => cachedSettings?.subjects || []);
   const [createSubjectOpen, setCreateSubjectOpen] = useState(false);
 
-  // Initial load
+  // Initial load (SWR: show cached immediately, refresh quietly in background)
   useEffect(() => {
     async function loadAllData() {
-      setIsLoading(true);
+      const existing = getCachedData("settings:all");
+      if (existing === undefined) {
+        setIsLoading(true);
+      }
       try {
         const [schoolRes, yearsRes, classesRes, subjectsRes] = await Promise.allSettled([
           apiFetch("/api/v1/school"),
@@ -67,18 +75,30 @@ export default function Settings() {
           apiFetch("/api/v1/academic/subjects"),
         ]);
 
-        if (schoolRes.status === "fulfilled" && schoolRes.value?.data) {
-          setSchoolData(schoolRes.value.data);
-        }
-        if (yearsRes.status === "fulfilled" && yearsRes.value?.data) {
-          setYears(yearsRes.value.data);
-        }
-        if (classesRes.status === "fulfilled" && classesRes.value?.data) {
-          setClasses(classesRes.value.data);
-        }
-        if (subjectsRes.status === "fulfilled" && subjectsRes.value?.data) {
-          setSubjects(subjectsRes.value.data);
-        }
+        const nextSnapshot = {
+          school:
+            schoolRes.status === "fulfilled" && schoolRes.value?.data
+              ? schoolRes.value.data
+              : existing?.school || null,
+          years:
+            yearsRes.status === "fulfilled" && yearsRes.value?.data
+              ? yearsRes.value.data
+              : existing?.years || [],
+          classes:
+            classesRes.status === "fulfilled" && classesRes.value?.data
+              ? classesRes.value.data
+              : existing?.classes || [],
+          subjects:
+            subjectsRes.status === "fulfilled" && subjectsRes.value?.data
+              ? subjectsRes.value.data
+              : existing?.subjects || [],
+        };
+
+        setCachedData("settings:all", nextSnapshot);
+        if (nextSnapshot.school) setSchoolData(nextSnapshot.school);
+        setYears(nextSnapshot.years);
+        setClasses(nextSnapshot.classes);
+        setSubjects(nextSnapshot.subjects);
       } catch (_e) {
         // Fallback gracefully
       } finally {

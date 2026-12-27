@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { User } from "../user/user.model.js";
+import { Role } from "../role/role.model.js";
 import { RefreshToken } from "./refresh-token.model.js";
 import { ApiError } from "../../utils/api-error.js";
 import {
@@ -10,7 +11,22 @@ import {
   hashToken,
 } from "../../utils/tokens.js";
 import { logAuditEvent } from "../../utils/audit.js";
-import { USER_STATUS } from "../../constants/index.js";
+import { ROLE_LIST, USER_STATUS } from "../../constants/index.js";
+
+async function resolveCustomRoleMeta(user) {
+  if (!user || ROLE_LIST.includes(user.role)) {
+    return { baseRole: null, permissions: null, roleLabel: null };
+  }
+  const roleDoc = await Role.findOne({ schoolId: user.schoolId, key: user.role }).lean();
+  if (!roleDoc) {
+    return { baseRole: null, permissions: null, roleLabel: user.role };
+  }
+  return {
+    baseRole: roleDoc.baseRole,
+    permissions: roleDoc.permissions || [],
+    roleLabel: roleDoc.name,
+  };
+}
 
 export class AuthService {
   /**
@@ -68,11 +84,14 @@ export class AuthService {
     await user.save();
 
     const familyId = crypto.randomUUID();
+    const customMeta = await resolveCustomRoleMeta(user);
 
     // Generate tokens
     const accessToken = signAccessToken({
       sub: user._id.toString(),
       role: user.role,
+      ...(customMeta.baseRole && { baseRole: customMeta.baseRole }),
+      ...(customMeta.permissions && { permissions: customMeta.permissions }),
       schoolId: user.schoolId.toString(),
       staffId: user.staffId ? user.staffId.toString() : null,
       guardianId: user.guardianId ? user.guardianId.toString() : null,
@@ -107,8 +126,15 @@ export class AuthService {
       ip,
     });
 
+    const userObj = user.toJSON();
+    if (customMeta.roleLabel) {
+      userObj.roleLabel = customMeta.roleLabel;
+      userObj.baseRole = customMeta.baseRole;
+      userObj.permissions = customMeta.permissions;
+    }
+
     return {
-      user: user.toJSON(),
+      user: userObj,
       accessToken,
       refreshToken,
     };
@@ -171,10 +197,13 @@ export class AuthService {
 
     // Issue new pair
     const familyId = storedToken.familyId || decoded.familyId || crypto.randomUUID();
+    const customMeta = await resolveCustomRoleMeta(user);
 
     const newAccessToken = signAccessToken({
       sub: user._id.toString(),
       role: user.role,
+      ...(customMeta.baseRole && { baseRole: customMeta.baseRole }),
+      ...(customMeta.permissions && { permissions: customMeta.permissions }),
       schoolId: user.schoolId.toString(),
       staffId: user.staffId ? user.staffId.toString() : null,
       guardianId: user.guardianId ? user.guardianId.toString() : null,
@@ -198,10 +227,17 @@ export class AuthService {
       familyId,
     });
 
+    const userObj = user.toJSON();
+    if (customMeta.roleLabel) {
+      userObj.roleLabel = customMeta.roleLabel;
+      userObj.baseRole = customMeta.baseRole;
+      userObj.permissions = customMeta.permissions;
+    }
+
     return {
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
-      user: user.toJSON(),
+      user: userObj,
     };
   }
 
@@ -265,6 +301,12 @@ export class AuthService {
 
     delete user.passwordHash;
     delete user.__v;
+    const customMeta = await resolveCustomRoleMeta(user);
+    if (customMeta.roleLabel) {
+      user.roleLabel = customMeta.roleLabel;
+      user.baseRole = customMeta.baseRole;
+      user.permissions = customMeta.permissions;
+    }
     return user;
   }
 }

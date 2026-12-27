@@ -382,10 +382,14 @@ export default function Dashboard({
     rafRef.current = requestAnimationFrame(step);
   };
 
-  // Load Real Dashboard Aggregates & Recent Vouchers
-  const loadStats = async ({ animate = true, isCancelled } = {}) => {
+  // Load Real Dashboard Aggregates & Recent Vouchers (SWR: show cached data immediately, revalidate quietly in background)
+  const loadStats = async ({ animate = true, showSpinner = false, isCancelled } = {}) => {
     const reqId = ++requestIdRef.current;
-    setIsLoading(true);
+    const hasExisting =
+      dashboardSessionCache.userId === userCacheKey && dashboardSessionCache.hasAnimated;
+    if (!hasExisting || showSpinner) {
+      setIsLoading(true);
+    }
     if (animate) {
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);

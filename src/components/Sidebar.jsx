@@ -15,7 +15,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { useAuth } from "../lib/auth-context";
-import { ROLES } from "../lib/permissions";
+import { ROLES, hasRouteRole } from "../lib/permissions";
 import schoolLogo from "../assets/school-logo.png";
 
 const ALL_NAV_ITEMS = [
@@ -40,7 +40,7 @@ export default function Sidebar({ active, onNavigate, collapsed, onToggleCollaps
   const [indicator, setIndicator] = useState({ top: 0, height: 0, ready: false });
 
   const userRole = user?.role || ROLES.SUPER_ADMIN;
-  const filteredNav = ALL_NAV_ITEMS.filter((item) => item.roles.includes(userRole)).map((item) => {
+  const filteredNav = ALL_NAV_ITEMS.filter((item) => hasRouteRole(user, item.roles)).map((item) => {
     if (item.id === "portal") {
       return {
         ...item,

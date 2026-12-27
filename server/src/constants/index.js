@@ -118,8 +118,49 @@ export const ROLE_PERMISSIONS = {
   ],
 };
 
-export function hasPermission(role, permission) {
-  const permissions = ROLE_PERMISSIONS[role] || [];
+export const SYSTEM_ROLE_META = {
+  [ROLES.SUPER_ADMIN]: {
+    label: "Super Administrator",
+    description: "Full unrestricted control over the entire school management portal",
+  },
+  [ROLES.ADMIN]: {
+    label: "Administrator",
+    description: "Manage academics, students, staff, fees, exams, notices, and users",
+  },
+  [ROLES.TEACHER]: {
+    label: "Teacher",
+    description: "Mark attendance, enter exam marks, view timetables, and post class notices",
+  },
+  [ROLES.ACCOUNTANT]: {
+    label: "Accountant",
+    description: "Manage fee vouchers, record payments, defaulters, and finance reports",
+  },
+  [ROLES.STUDENT]: {
+    label: "Student",
+    description: "View personal attendance, timetable, fee vouchers, and published results",
+  },
+  [ROLES.PARENT]: {
+    label: "Parent",
+    description: "Monitor children's attendance, fees, timetable, and exam report cards",
+  },
+};
+
+export const PERMISSION_CATALOG = [
+  { group: "Students & Admissions", items: [{ key: "students:read", label: "View Students" }, { key: "students:write", label: "Admit / Edit / Promote Students" }] },
+  { group: "Staff & Teachers", items: [{ key: "staff:read", label: "View Staff Directory" }, { key: "staff:write", label: "Add / Edit Staff" }] },
+  { group: "Attendance", items: [{ key: "attendance:read", label: "View Attendance" }, { key: "attendance:write", label: "Mark Attendance" }, { key: "attendance:override", label: "Override Locked Attendance" }] },
+  { group: "Fees & Finance", items: [{ key: "fees:read", label: "View Fee Vouchers" }, { key: "fees:write", label: "Generate Vouchers & Collect Payments" }, { key: "fees:reverse", label: "Reverse Fee Payments" }] },
+  { group: "Exams & Results", items: [{ key: "exams:read", label: "View Exams & Report Cards" }, { key: "exams:write", label: "Manage Exams & Publish Results" }] },
+  { group: "Timetable & Academics", items: [{ key: "academic:read", label: "View Classes & Subjects" }, { key: "academic:write", label: "Manage Classes & Subjects" }, { key: "timetable:read", label: "View Timetables" }, { key: "timetable:write", label: "Manage Timetables" }] },
+  { group: "Notices & Reports", items: [{ key: "notices:read", label: "View Notice Board" }, { key: "notices:write", label: "Create / Manage Notices" }, { key: "reports:read", label: "View & Export Reports" }] },
+  { group: "System & Users", items: [{ key: "school:read", label: "View School Profile" }, { key: "school:update", label: "Update School Settings" }, { key: "users:read", label: "View User Accounts" }, { key: "users:create", label: "Create Users" }, { key: "users:update", label: "Edit Users & Roles" }] },
+];
+
+export function hasPermission(role, permission, customPermissions = null) {
+  const permissions =
+    Array.isArray(customPermissions) && customPermissions.length > 0
+      ? customPermissions
+      : ROLE_PERMISSIONS[role] || [];
   if (permissions.includes("*")) return true;
   return permissions.includes(permission);
 }

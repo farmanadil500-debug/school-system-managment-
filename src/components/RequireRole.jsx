@@ -1,5 +1,6 @@
 import React from "react";
 import { useAuth } from "../lib/auth-context";
+import { hasRouteRole, getRoleLabel } from "../lib/permissions";
 import { ShieldAlert } from "lucide-react";
 
 export default function RequireRole({ roles = [], children, fallback = null }) {
@@ -7,7 +8,7 @@ export default function RequireRole({ roles = [], children, fallback = null }) {
 
   if (!user) return null;
 
-  const hasAccess = roles.length === 0 || roles.includes(user.role);
+  const hasAccess = hasRouteRole(user, roles);
 
   if (!hasAccess) {
     if (fallback) return fallback;
@@ -19,7 +20,7 @@ export default function RequireRole({ roles = [], children, fallback = null }) {
         </div>
         <h3 className="text-lg font-bold text-slate-800">Access Restricted</h3>
         <p className="mt-1 max-w-sm text-sm text-slate-500">
-          Your account role (<span className="font-semibold text-slate-700">{user.role}</span>) does not have permission to view this section.
+          Your account role (<span className="font-semibold text-slate-700">{getRoleLabel(user)}</span>) does not have permission to view this section.
         </p>
       </div>
     );

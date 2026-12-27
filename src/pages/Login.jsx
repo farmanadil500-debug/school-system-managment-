@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useAuth } from "../lib/auth-context";
+import { formatErrorMessage } from "../lib/error-utils";
 import {
   Lock,
   User,
@@ -55,7 +56,9 @@ export default function Login() {
     try {
       await login(identifier, password);
     } catch (err) {
-      setError(err.message || "Incorrect username or password. Please try again.");
+      setError(
+        formatErrorMessage(err, "Incorrect username/email or password. Please try again.")
+      );
     } finally {
       setIsLoading(false);
     }

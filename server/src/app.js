@@ -9,6 +9,7 @@ import { ApiError } from "./utils/api-error.js";
 // Production Modules
 import authRoutes from "./modules/auth/auth.routes.js";
 import userRoutes from "./modules/user/user.routes.js";
+import roleRoutes from "./modules/role/role.routes.js";
 import academicRoutes from "./modules/academic/academic.routes.js";
 import schoolRoutes from "./modules/school/school.routes.js";
 import studentRoutes from "./modules/student/student.routes.js";
@@ -58,6 +59,7 @@ app.get("/api/health", healthHandler); // Backward-compatibility alias
 // 2. Production API Routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/roles", roleRoutes);
 app.use("/api/v1/academic", academicRoutes);
 app.use("/api/v1/school", schoolRoutes);
 app.use("/api/v1/students", studentRoutes);

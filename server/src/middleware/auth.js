@@ -1,6 +1,6 @@
 import { ApiError } from "../utils/api-error.js";
 import { verifyAccessToken } from "../utils/tokens.js";
-import { hasPermission } from "../constants/index.js";
+import { ROLE_LIST, hasPermission } from "../constants/index.js";
 
 /**
  * Validates Bearer access token and attaches decoded user to req.user.
@@ -21,6 +21,8 @@ export function authenticate(req, _res, next) {
     req.user = {
       userId: decoded.sub,
       role: decoded.role,
+      baseRole: decoded.baseRole || null,
+      permissions: Array.isArray(decoded.permissions) ? decoded.permissions : null,
       schoolId: decoded.schoolId,
       staffId: decoded.staffId || null,
       guardianId: decoded.guardianId || null,
@@ -36,7 +38,7 @@ export function authenticate(req, _res, next) {
 }
 
 /**
- * Enforces role-based access control.
+ * Enforces role-based access control (supports built-in roles and custom role baseRole/wildcard).
  * @param {...string} allowedRoles Roles that are allowed to access the route
  */
 export function requireRoles(...allowedRoles) {
@@ -45,7 +47,13 @@ export function requireRoles(...allowedRoles) {
       return next(ApiError.unauthorized("Authentication required", "AUTH_REQUIRED"));
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
+    const isBuiltIn = ROLE_LIST.includes(req.user.role);
+    const hasWildcard = Array.isArray(req.user.permissions) && req.user.permissions.includes("*");
+    const customAllowed =
+      !isBuiltIn &&
+      (hasWildcard || (req.user.baseRole && allowedRoles.includes(req.user.baseRole)));
+
+    if (!allowedRoles.includes(req.user.role) && !customAllowed) {
       return next(
         ApiError.forbidden("You do not have permission to access this resource", "FORBIDDEN")
       );
@@ -64,7 +72,7 @@ export function requirePermission(permission) {
       return next(ApiError.unauthorized("Authentication required", "AUTH_REQUIRED"));
     }
 
-    if (!hasPermission(req.user.role, permission)) {
+    if (!hasPermission(req.user.role, permission, req.user.permissions)) {
       return next(ApiError.forbidden("Insufficient permissions", "FORBIDDEN"));
     }
 

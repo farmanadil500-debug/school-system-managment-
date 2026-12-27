@@ -27,6 +27,7 @@ import {
   createTimetableSlotAPI,
   deleteTimetableSlotAPI,
 } from "../lib/timetable-api";
+import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
 
 const DAYS = [
   { key: "monday", label: "Monday" },
@@ -58,25 +59,33 @@ export default function Timetable() {
   // Tabs: "section" | "teacher"
   const [activeTab, setActiveTab] = useState("section");
 
-  // Filter State
-  const [academicYears, setAcademicYears] = useState([]);
-  const [selectedYearId, setSelectedYearId] = useState("");
-  const [classesList, setClassesList] = useState([]);
-  const [selectedClassId, setSelectedClassId] = useState("");
-  const [sectionsList, setSectionsList] = useState([]);
-  const [selectedSectionId, setSelectedSectionId] = useState("");
+  // Filter State (SWR initialized)
+  const cachedTtMeta = getCachedData("timetable:meta");
+  const [academicYears, setAcademicYears] = useState(() => cachedTtMeta?.years || []);
+  const [selectedYearId, setSelectedYearId] = useState(() => cachedTtMeta?.selectedYearId || "");
+  const [classesList, setClassesList] = useState(() => cachedTtMeta?.classes || []);
+  const [selectedClassId, setSelectedClassId] = useState(() => cachedTtMeta?.selectedClassId || "");
+  const [sectionsList, setSectionsList] = useState(() => cachedTtMeta?.sections || []);
+  const [selectedSectionId, setSelectedSectionId] = useState(() => cachedTtMeta?.selectedSectionId || "");
   const [selectedDay, setSelectedDay] = useState("all");
 
   // Teachers State
-  const [teachersList, setTeachersList] = useState([]);
-  const [selectedStaffId, setSelectedStaffId] = useState("");
+  const [teachersList, setTeachersList] = useState(() => cachedTtMeta?.teachers || []);
+  const [selectedStaffId, setSelectedStaffId] = useState(() => cachedTtMeta?.selectedStaffId || "");
 
   // Subjects State
-  const [subjectsList, setSubjectsList] = useState([]);
+  const [subjectsList, setSubjectsList] = useState(() => cachedTtMeta?.subjects || []);
 
-  // Timetable Slots Data
-  const [sectionSlots, setSectionSlots] = useState([]);
-  const [teacherSlots, setTeacherSlots] = useState([]);
+  // Timetable Slots Data (SWR)
+  const targetTeacherForKey = isTeacher && user?.staffId ? user.staffId : selectedStaffId;
+  const sectionSlotsKey = `timetable:sec:${selectedSectionId}:${selectedYearId}:${selectedDay}`;
+  const teacherSlotsKey = `timetable:tch:${targetTeacherForKey}:${selectedYearId}:${selectedDay}`;
+  const [sectionSlots, setSectionSlots] = useState(
+    () => (selectedSectionId ? getCachedData(sectionSlotsKey) : undefined) || []
+  );
+  const [teacherSlots, setTeacherSlots] = useState(
+    () => (targetTeacherForKey ? getCachedData(teacherSlotsKey) : undefined) || []
+  );
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
 
   // Modals
@@ -148,12 +157,40 @@ export default function Timetable() {
             if (isTeacher && user?.staffId) {
               setSelectedStaffId(user.staffId);
             } else {
-              setSelectedStaffId(firstTeacherId);
+              setSelectedStaffId((prev) => prev || firstTeacherId);
             }
           }
         }
+
+        const nextYears = yearsRes.status === "fulfilled" ? yearsRes.value?.data || [] : [];
+        const nextClasses = classesRes.status === "fulfilled" ? classesRes.value?.data || [] : [];
+        const nextSections =
+          sectionsRes.status === "fulfilled" && sectionsRes.value?.data?.length
+            ? sectionsRes.value.data
+            : nextClasses.flatMap((c) =>
+                (c.sections || []).map((sec) => ({
+                  ...sec,
+                  classId: sec.classId?._id || sec.classId || c._id,
+                }))
+              );
+        const nextSubjects = subjectsRes.status === "fulfilled" ? subjectsRes.value?.data || [] : [];
+        const nextTeachers = staffRes.status === "fulfilled" ? staffRes.value?.data || [] : [];
+        const curYr = nextYears.find((y) => y.isCurrent) || nextYears[0];
+        setCachedData("timetable:meta", {
+          years: nextYears,
+          selectedYearId: curYr?._id || "",
+          classes: nextClasses,
+          selectedClassId: nextClasses[0]?._id || "",
+          sections: nextSections,
+          selectedSectionId: nextSections[0]?._id || "",
+          subjects: nextSubjects,
+          teachers: nextTeachers,
+          selectedStaffId: (isTeacher && user?.staffId) || nextTeachers[0]?._id || "",
+        });
       } catch (_err) {
-        push({ type: "error", message: "Failed to load academic reference data" });
+        if (!cachedTtMeta) {
+          push({ type: "error", message: "Failed to load academic reference data" });
+        }
       }
     }
 
@@ -179,23 +216,33 @@ export default function Timetable() {
     }
   }, [filteredSections, selectedSectionId]);
 
-  // 2. Fetch Timetable Slots
+  // 2. Fetch Timetable Slots (SWR cached)
   const loadTimetable = async () => {
     if (activeTab === "section") {
       if (!selectedSectionId) {
         setSectionSlots([]);
         return;
       }
-      setIsLoadingSlots(true);
+      const cached = getCachedData(sectionSlotsKey);
+      if (cached !== undefined) {
+        setSectionSlots(cached);
+        setIsLoadingSlots(false);
+      } else {
+        setIsLoadingSlots(true);
+      }
       try {
         const res = await fetchSectionTimetableAPI(selectedSectionId, {
           academicYearId: selectedYearId,
           day: selectedDay,
         });
-        setSectionSlots(res.data || []);
+        const next = res.data || [];
+        setCachedData(sectionSlotsKey, next);
+        setSectionSlots(next);
       } catch (err) {
-        push({ type: "error", message: err.message || "Failed to load class timetable" });
-        setSectionSlots([]);
+        if (cached === undefined) {
+          push({ type: "error", message: err.message || "Failed to load class timetable" });
+          setSectionSlots([]);
+        }
       } finally {
         setIsLoadingSlots(false);
       }
@@ -205,16 +252,26 @@ export default function Timetable() {
         setTeacherSlots([]);
         return;
       }
-      setIsLoadingSlots(true);
+      const cached = getCachedData(teacherSlotsKey);
+      if (cached !== undefined) {
+        setTeacherSlots(cached);
+        setIsLoadingSlots(false);
+      } else {
+        setIsLoadingSlots(true);
+      }
       try {
         const res = await fetchTeacherTimetableAPI(targetStaffId, {
           academicYearId: selectedYearId,
           day: selectedDay,
         });
-        setTeacherSlots(res.data || []);
+        const next = res.data || [];
+        setCachedData(teacherSlotsKey, next);
+        setTeacherSlots(next);
       } catch (err) {
-        push({ type: "error", message: err.message || "Failed to load teacher timetable" });
-        setTeacherSlots([]);
+        if (cached === undefined) {
+          push({ type: "error", message: err.message || "Failed to load teacher timetable" });
+          setTeacherSlots([]);
+        }
       } finally {
         setIsLoadingSlots(false);
       }

@@ -22,15 +22,62 @@ import { ThemeProvider } from "./lib/theme-context";
 import { ROLES } from "./lib/permissions";
 import { STUDENTS } from "./data/mock";
 import { fetchStudentsFromAPI } from "./services/api";
-import { School, Loader2 } from "lucide-react";
+import { School, Loader2, WifiOff, AlertTriangle, RefreshCw } from "lucide-react";
 import schoolLogo from "./assets/school-logo.png";
+import { useToast } from "./components/Toast";
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error, info) {
+    console.error("UI ErrorBoundary caught:", error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6 text-center dark:bg-slate-950">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800">
+            <AlertTriangle className="h-7 w-7" />
+          </div>
+          <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-white">
+            Something went wrong
+          </h2>
+          <p className="mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">
+            An unexpected display error occurred. Reloading the page usually resolves this right away.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="btn-primary mt-5"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Reload Page
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function MainApp() {
   const { user, isAuthenticated, isLoading } = useAuth();
+  const { push } = useToast();
   const [active, setActive] = useState("dashboard");
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [isOffline, setIsOffline] = useState(
+    typeof navigator !== "undefined" ? navigator.onLine === false : false
+  );
 
   const [students, setStudents] = useState(STUDENTS);
   const [_isBackendConnected, setIsBackendConnected] = useState(false);
@@ -54,6 +101,23 @@ function MainApp() {
       loadInitialData();
     }
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    const handleOffline = () => {
+      setIsOffline(true);
+      push("Internet connection lost. Changes may not save until you reconnect.", "warning");
+    };
+    const handleOnline = () => {
+      setIsOffline(false);
+      push("Internet connection restored!", "success");
+    };
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", handleOnline);
+    return () => {
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [push]);
 
   if (isLoading) {
     return (
@@ -119,6 +183,7 @@ function MainApp() {
             <Students
               globalQuery={query}
               openAdd={addStudentOpen}
+              onOpenAdd={() => setAddStudentOpen(true)}
               onCloseAdd={() => setAddStudentOpen(false)}
               onView={setViewStudent}
             />
@@ -214,6 +279,12 @@ function MainApp() {
           onQueryChange={setQuery}
           onNavigate={navigate}
         />
+        {isOffline && (
+          <div className="flex items-center justify-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-200">
+            <WifiOff className="h-3.5 w-3.5 shrink-0" />
+            <span>You are currently offline. Some features and saving changes require an active internet connection.</span>
+          </div>
+        )}
         <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-8">
           <div key={active} className="animate-page-in">
             {renderContent()}
@@ -231,9 +302,11 @@ export default function App() {
   return (
     <ThemeProvider>
       <ToastProvider>
-        <AuthProvider>
-          <MainApp />
-        </AuthProvider>
+        <AppErrorBoundary>
+          <AuthProvider>
+            <MainApp />
+          </AuthProvider>
+        </AppErrorBoundary>
       </ToastProvider>
     </ThemeProvider>
   );

@@ -38,6 +38,7 @@ import {
 import { useAuth } from "../lib/auth-context";
 import { can, ROLES } from "../lib/permissions";
 import FeeChallanModal from "../components/FeeChallanModal";
+import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
 
 const STATUS_BADGES = {
   paid: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
@@ -63,17 +64,22 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
   // Active Tab: "vouchers" | "defaulters" | "structures"
   const [activeTab, setActiveTab] = useState("vouchers");
 
-  // Vouchers List State
-  const [vouchers, setVouchers] = useState([]);
-  const [summary, setSummary] = useState({ totalExpected: 0, totalCollected: 0, totalPending: 0 });
-  const [isLoading, setIsLoading] = useState(true);
+  // Vouchers List State (SWR initialized)
   const [search, setSearch] = useState("");
   const [periodFilter, setPeriodFilter] = useState(currentPeriod);
   const [statusFilter, setStatusFilter] = useState("All");
   const [classFilter, setClassFilter] = useState("All");
+  const vouchersCacheKey = `fees:vouchers:${periodFilter}:${statusFilter}:${classFilter}:${search}`;
+  const cachedVouchers = getCachedData(vouchersCacheKey);
+
+  const [vouchers, setVouchers] = useState(() => cachedVouchers?.vouchers || []);
+  const [summary, setSummary] = useState(
+    () => cachedVouchers?.summary || { totalExpected: 0, totalCollected: 0, totalPending: 0 }
+  );
+  const [isLoading, setIsLoading] = useState(() => cachedVouchers === undefined);
 
   // Classes from Academic API
-  const [classesList, setClassesList] = useState([]);
+  const [classesList, setClassesList] = useState(() => getCachedData("fees:classes") || []);
 
   // Modals
   const [collectModalOpen, setCollectModalOpen] = useState(false);
@@ -192,20 +198,27 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
     dueDate: "",
   });
 
-  // Defaulters List State
-  const [defaulters, setDefaulters] = useState([]);
-  const [defaultersLoading, setDefaultersLoading] = useState(false);
+  // Defaulters List State (SWR)
+  const [defaulters, setDefaulters] = useState(() => getCachedData("fees:defaulters") || []);
+  const [defaultersLoading, setDefaultersLoading] = useState(
+    () => getCachedData("fees:defaulters") === undefined
+  );
 
-  // Fee Structures State
-  const [structures, setStructures] = useState([]);
-  const [structuresLoading, setStructuresLoading] = useState(false);
+  // Fee Structures State (SWR)
+  const [structures, setStructures] = useState(() => getCachedData("fees:structures") || []);
+  const [structuresLoading, setStructuresLoading] = useState(
+    () => getCachedData("fees:structures") === undefined
+  );
 
   // 1. Fetch Academic Classes
   useEffect(() => {
     async function loadMeta() {
       try {
         const res = await apiFetch("/api/v1/academic/classes");
-        if (res?.data) setClassesList(res.data);
+        if (res?.data) {
+          setCachedData("fees:classes", res.data);
+          setClassesList(res.data);
+        }
       } catch (_e) {
         // Fallback
       }
@@ -213,9 +226,24 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
     loadMeta();
   }, []);
 
-  // 2. Load Vouchers from API
-  const loadVouchers = async () => {
-    setIsLoading(true);
+  // Sync external collect fee trigger from Dashboard/App
+  useEffect(() => {
+    if (openCollect) {
+      handleOpenCollect(null);
+    }
+  }, [openCollect]);
+
+  // 2. Load Vouchers from API (SWR: immediate render + silent background check)
+  const loadVouchers = async ({ showSpinner = false } = {}) => {
+    const cached = getCachedData(vouchersCacheKey);
+    if (cached !== undefined && !showSpinner) {
+      setVouchers(cached.vouchers);
+      setSummary(cached.summary);
+      setIsLoading(false);
+    } else if (cached === undefined || showSpinner) {
+      setIsLoading(true);
+    }
+
     try {
       const res = await fetchVouchersAPI({
         period: periodFilter !== "All" ? periodFilter : undefined,
@@ -226,8 +254,10 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
       });
 
       if (res?.data && res.data.length > 0) {
+        const nextSummary = res.summary || { totalExpected: 0, totalCollected: 0, totalPending: 0 };
+        setCachedData(vouchersCacheKey, { vouchers: res.data, summary: nextSummary });
         setVouchers(res.data);
-        if (res.summary) setSummary(res.summary);
+        setSummary(nextSummary);
       } else if (students && students.length > 0) {
         // Fallback to active students so user always has live printable records
         const fallbackVouchers = students.slice(0, 15).map((s, idx) => ({
@@ -258,6 +288,14 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
           fine: s.feeStatus === "Overdue" ? 500 : 0,
           discount: 0,
         }));
+        setCachedData(vouchersCacheKey, {
+          vouchers: fallbackVouchers,
+          summary: {
+            totalExpected: fallbackVouchers.reduce((acc, v) => acc + v.total, 0),
+            totalCollected: fallbackVouchers.reduce((acc, v) => acc + v.paidAmount, 0),
+            totalPending: fallbackVouchers.reduce((acc, v) => acc + v.balance, 0),
+          },
+        });
         setVouchers(fallbackVouchers);
         setSummary({
           totalExpected: fallbackVouchers.reduce((acc, v) => acc + v.total, 0),
@@ -265,15 +303,15 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
           totalPending: fallbackVouchers.reduce((acc, v) => acc + v.balance, 0),
         });
       } else {
-        setVouchers(res?.data || []);
-        if (res?.summary) {
-          setSummary(res.summary);
-        } else {
-          setSummary({ totalExpected: 0, totalCollected: 0, totalPending: 0 });
-        }
+        const nextV = res?.data || [];
+        const nextS = res?.summary || { totalExpected: 0, totalCollected: 0, totalPending: 0 };
+        setCachedData(vouchersCacheKey, { vouchers: nextV, summary: nextS });
+        setVouchers(nextV);
+        setSummary(nextS);
       }
     } catch (_err) {
-      if (students && students.length > 0) {
+      if (cached === undefined) {
+        if (students && students.length > 0) {
         const fallbackVouchers = students.slice(0, 15).map((s, idx) => ({
           _id: `vch_fallback_${s.id || idx}`,
           voucherNo: `VCH-${currentPeriod}-${String(s.rollNo || idx + 101).padStart(4, "0")}`,
@@ -306,6 +344,9 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
       } else {
         setVouchers([]);
       }
+      } else {
+        push("Showing cached fee vouchers — could not refresh right now.", "warning");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -317,18 +358,22 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
     }
   }, [periodFilter, statusFilter, classFilter, search, activeTab]);
 
-  // 3. Load Defaulters
+  // 3. Load Defaulters (SWR cached)
   const loadDefaulters = async () => {
-    setDefaultersLoading(true);
+    const cached = getCachedData("fees:defaulters");
+    if (cached !== undefined) {
+      setDefaulters(cached);
+      setDefaultersLoading(false);
+    } else {
+      setDefaultersLoading(true);
+    }
     try {
       const res = await fetchDefaultersAPI();
-      if (res?.data) {
-        setDefaulters(res.data);
-      } else {
-        setDefaulters([]);
-      }
+      const next = res?.data || [];
+      setCachedData("fees:defaulters", next);
+      setDefaulters(next);
     } catch (_e) {
-      setDefaulters([]);
+      if (cached === undefined) setDefaulters([]);
     } finally {
       setDefaultersLoading(false);
     }
@@ -340,18 +385,22 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
     }
   }, [activeTab]);
 
-  // 4. Load Fee Structures
+  // 4. Load Fee Structures (SWR cached)
   const loadStructures = async () => {
-    setStructuresLoading(true);
+    const cached = getCachedData("fees:structures");
+    if (cached !== undefined) {
+      setStructures(cached);
+      setStructuresLoading(false);
+    } else {
+      setStructuresLoading(true);
+    }
     try {
       const res = await fetchFeeStructuresAPI();
-      if (res?.data) {
-        setStructures(res.data);
-      } else {
-        setStructures([]);
-      }
+      const next = res?.data || [];
+      setCachedData("fees:structures", next);
+      setStructures(next);
     } catch (_e) {
-      setStructures([]);
+      if (cached === undefined) setStructures([]);
     } finally {
       setStructuresLoading(false);
     }
@@ -437,6 +486,7 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
         period: selectedVoucherForPayment.period,
       });
 
+      invalidateCachePrefix("fees:");
       await loadVouchers();
     } catch (err) {
       push(err.message || "Failed to record payment.", "error");
@@ -463,6 +513,7 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
       );
       setGenerateModalOpen(false);
       setPeriodFilter(generateForm.period);
+      invalidateCachePrefix("fees:");
       await loadVouchers();
     } catch (err) {
       push(err.message || "Failed to generate vouchers.", "error");
@@ -499,6 +550,7 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
       setReversalTarget(null);
       setReversalReason("");
       setVoucherDetailsTarget(null);
+      invalidateCachePrefix("fees:");
       await loadVouchers();
     } catch (err) {
       push(err.message || "Failed to reverse payment.", "error");
@@ -1004,7 +1056,10 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
       {/* ================= MODAL: COLLECT FEE PAYMENT ================= */}
       <Modal
         open={collectModalOpen}
-        onClose={() => setCollectModalOpen(false)}
+        onClose={() => {
+          setCollectModalOpen(false);
+          onCloseCollect?.();
+        }}
         title="Collect Fee Payment"
         subtitle={
           selectedVoucherForPayment
@@ -1130,7 +1185,10 @@ export default function Fees({ students = [], setStudents, openCollect, onCloseC
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
             <button
               type="button"
-              onClick={() => setCollectModalOpen(false)}
+              onClick={() => {
+                setCollectModalOpen(false);
+                onCloseCollect?.();
+              }}
               className="btn-secondary"
               disabled={isSubmitting}
             >

@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { ROLE_LIST, ROLES, USER_STATUS, USER_STATUS_LIST } from "../../constants/index.js";
+import { ROLES, USER_STATUS, USER_STATUS_LIST } from "../../constants/index.js";
 
 const userSchema = new mongoose.Schema(
   {
@@ -28,7 +28,8 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ROLE_LIST,
+      lowercase: true,
+      trim: true,
       default: ROLES.STUDENT,
       required: true,
       index: true,

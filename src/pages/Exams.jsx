@@ -34,6 +34,7 @@ import {
 } from "../lib/exams-api";
 import { useAuth } from "../lib/auth-context";
 import { can, ROLES } from "../lib/permissions";
+import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
 
 const STATUS_COLORS = {
   draft: "bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
@@ -51,21 +52,31 @@ export default function Exams({ students = [] }) {
   // Tabs: "marks_entry" | "report_cards" | "exams_list"
   const [activeTab, setActiveTab] = useState("marks_entry");
 
-  // Exams State
-  const [exams, setExams] = useState([]);
-  const [selectedExamId, setSelectedExamId] = useState("");
-  const [isLoadingExams, setIsLoadingExams] = useState(true);
+  // Exams State (SWR initialized)
+  const cachedExams = getCachedData("exams:list");
+  const cachedExamClasses = getCachedData("exams:classes");
+  const cachedExamSubjects = getCachedData("exams:subjects");
+  const [exams, setExams] = useState(() => cachedExams || []);
+  const [selectedExamId, setSelectedExamId] = useState(() => cachedExams?.[0]?._id || "");
+  const [isLoadingExams, setIsLoadingExams] = useState(() => cachedExams === undefined);
 
   // Academic Metadata
-  const [classesList, setClassesList] = useState([]);
-  const [subjectsList, setSubjectsList] = useState([]);
-  const [selectedClassId, setSelectedClassId] = useState("");
-  const [selectedSectionId, setSelectedSectionId] = useState("");
-  const [selectedSubjectId, setSelectedSubjectId] = useState("");
+  const [classesList, setClassesList] = useState(() => cachedExamClasses || []);
+  const [subjectsList, setSubjectsList] = useState(() => cachedExamSubjects || []);
+  const [selectedClassId, setSelectedClassId] = useState(() => cachedExamClasses?.[0]?._id || "");
+  const [selectedSectionId, setSelectedSectionId] = useState(
+    () => cachedExamClasses?.[0]?.sections?.[0]?._id || ""
+  );
+  const [selectedSubjectId, setSelectedSubjectId] = useState(() => cachedExamSubjects?.[0]?._id || "");
 
   // Marks Entry State
-  const [marksSheet, setMarksSheet] = useState(null);
-  const [marksRecords, setMarksRecords] = useState([]);
+  const marksCacheKey = `exams:marks:${selectedExamId}:${selectedSectionId}:${selectedSubjectId}`;
+  const cachedMarks =
+    selectedExamId && selectedSectionId && selectedSubjectId
+      ? getCachedData(marksCacheKey)
+      : undefined;
+  const [marksSheet, setMarksSheet] = useState(() => cachedMarks?.sheet || null);
+  const [marksRecords, setMarksRecords] = useState(() => cachedMarks?.records || []);
   const [isLoadingMarks, setIsLoadingMarks] = useState(false);
   const [isSavingMarks, setIsSavingMarks] = useState(false);
 
@@ -108,19 +119,21 @@ export default function Exams({ students = [] }) {
 
         if (clsRes.status === "fulfilled" && clsRes.value?.data) {
           const cls = clsRes.value.data;
+          setCachedData("exams:classes", cls);
           setClassesList(cls);
           if (cls.length > 0) {
-            setSelectedClassId(cls[0]._id);
+            setSelectedClassId((prev) => prev || cls[0]._id);
             if (cls[0].sections?.length > 0) {
-              setSelectedSectionId(cls[0].sections[0]._id);
+              setSelectedSectionId((prev) => prev || cls[0].sections[0]._id);
             }
           }
         }
 
         if (subRes.status === "fulfilled" && subRes.value?.data) {
           const subs = subRes.value.data;
+          setCachedData("exams:subjects", subs);
           setSubjectsList(subs);
-          if (subs.length > 0) setSelectedSubjectId(subs[0]._id);
+          if (subs.length > 0) setSelectedSubjectId((prev) => prev || subs[0]._id);
         }
       } catch (_e) {
         // Fallback
@@ -150,15 +163,23 @@ export default function Exams({ students = [] }) {
     }
   }, [availableSections, selectedSectionId]);
 
-  // 2. Fetch Exams List
+  // 2. Fetch Exams List (SWR cached)
   const loadExams = async () => {
-    setIsLoadingExams(true);
+    const cached = getCachedData("exams:list");
+    if (cached !== undefined) {
+      setExams(cached);
+      if (!selectedExamId && cached[0]?._id) setSelectedExamId(cached[0]._id);
+      setIsLoadingExams(false);
+    } else {
+      setIsLoadingExams(true);
+    }
     try {
       const res = await fetchExamsAPI();
       if (res?.data && res.data.length > 0) {
+        setCachedData("exams:list", res.data);
         setExams(res.data);
         if (!selectedExamId) setSelectedExamId(res.data[0]._id);
-      } else {
+      } else if (cached === undefined) {
         // Mock fallback
         const fallback = [
           {
@@ -178,11 +199,12 @@ export default function Exams({ students = [] }) {
             endDate: "2026-12-22",
           },
         ];
+        setCachedData("exams:list", fallback);
         setExams(fallback);
         if (!selectedExamId) setSelectedExamId(fallback[0]._id);
       }
     } catch (_e) {
-      setExams([]);
+      if (cached === undefined) setExams([]);
     } finally {
       setIsLoadingExams(false);
     }
@@ -197,11 +219,18 @@ export default function Exams({ students = [] }) {
     [exams, selectedExamId]
   );
 
-  // 3. Load Marks Entry Sheet
+  // 3. Load Marks Entry Sheet (SWR cached)
   const loadMarksSheet = async () => {
     if (!selectedExamId || !selectedSectionId || !selectedSubjectId) return;
 
-    setIsLoadingMarks(true);
+    const cached = getCachedData(marksCacheKey);
+    if (cached !== undefined) {
+      setMarksSheet(cached.sheet);
+      setMarksRecords(cached.records);
+      setIsLoadingMarks(false);
+    } else {
+      setIsLoadingMarks(true);
+    }
     try {
       const res = await fetchSectionMarksAPI(
         selectedExamId,
@@ -210,10 +239,12 @@ export default function Exams({ students = [] }) {
       );
 
       if (res?.data) {
+        setCachedData(marksCacheKey, { sheet: res.data, records: res.data.records || [] });
         setMarksSheet(res.data);
         setMarksRecords(res.data.records || []);
       }
     } catch (_err) {
+      if (cached !== undefined) return;
       // Fallback from mock students
       const fallbackRecords = (students || [])
         .filter(

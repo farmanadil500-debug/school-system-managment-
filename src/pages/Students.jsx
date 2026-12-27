@@ -29,21 +29,33 @@ import {
 } from "../lib/students-api";
 import { useAuth } from "../lib/auth-context";
 import { can, ROLES } from "../lib/permissions";
+import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
 
-export default function Students({ globalQuery, openAdd, onCloseAdd, onView }) {
+export default function Students({ globalQuery, openAdd, onOpenAdd, onCloseAdd, onView }) {
   const { push } = useToast();
   const { user } = useAuth();
   const canManage = can(user, "students:write");
+  const [localOpenAdd, setLocalOpenAdd] = useState(false);
+  const isAddModalOpen = Boolean(openAdd || localOpenAdd);
+  const closeAddModal = () => {
+    setLocalOpenAdd(false);
+    onCloseAdd?.();
+  };
 
-  const [students, setStudents] = useState([]);
-  const [classes, setClasses] = useState([]);
-  const [academicYears, setAcademicYears] = useState([]);
-  const [currentYear, setCurrentYear] = useState(null);
-
-  const [isLoading, setIsLoading] = useState(true);
-  const [search, setSearch] = useState("");
   const [selectedClassId, setSelectedClassId] = useState("All");
   const [selectedSectionId, setSelectedSectionId] = useState("All");
+  const [search, setSearch] = useState("");
+  const studentsCacheKey = `students:list:${selectedClassId}:${selectedSectionId}:${globalQuery || search}`;
+
+  const [students, setStudents] = useState(() => getCachedData(studentsCacheKey) || []);
+  const [classes, setClasses] = useState(() => getCachedData("students:classes") || []);
+  const [academicYears, setAcademicYears] = useState(() => getCachedData("students:years") || []);
+  const [currentYear, setCurrentYear] = useState(() => {
+    const yrs = getCachedData("students:years") || [];
+    return yrs.find((y) => y.isCurrent) || null;
+  });
+
+  const [isLoading, setIsLoading] = useState(() => getCachedData(studentsCacheKey) === undefined);
 
   // Selected students for bulk promotion
   const [selectedIds, setSelectedIds] = useState([]);
@@ -52,7 +64,7 @@ export default function Students({ globalQuery, openAdd, onCloseAdd, onView }) {
   // Edit modal
   const [editTarget, setEditTarget] = useState(null);
 
-  // Load Classes & Academic Years once
+  // Load Classes & Academic Years (SWR cached)
   useEffect(() => {
     async function loadMeta() {
       try {
@@ -62,23 +74,32 @@ export default function Students({ globalQuery, openAdd, onCloseAdd, onView }) {
         ]);
 
         if (clsRes.status === "fulfilled" && clsRes.value?.data) {
+          setCachedData("students:classes", clsRes.value.data);
           setClasses(clsRes.value.data);
         }
         if (yearsRes.status === "fulfilled" && yearsRes.value?.data) {
+          setCachedData("students:years", yearsRes.value.data);
           setAcademicYears(yearsRes.value.data);
           const activeY = yearsRes.value.data.find((y) => y.isCurrent);
           if (activeY) setCurrentYear(activeY);
         }
       } catch (_e) {
-        // Fallback
+        // Fallback silently using cache
       }
     }
     loadMeta();
   }, []);
 
-  // Load Students
-  const loadStudents = async () => {
-    setIsLoading(true);
+  // Load Students (SWR: immediate render from cache + silent background revalidation)
+  const loadStudents = async ({ showSpinner = false } = {}) => {
+    const cached = getCachedData(studentsCacheKey);
+    if (cached !== undefined && !showSpinner) {
+      setStudents(cached);
+      setIsLoading(false);
+    } else if (cached === undefined || showSpinner) {
+      setIsLoading(true);
+    }
+
     try {
       const res = await fetchStudentsAPI({
         classId: selectedClassId,
@@ -87,10 +108,15 @@ export default function Students({ globalQuery, openAdd, onCloseAdd, onView }) {
       });
 
       if (res?.data) {
+        setCachedData(studentsCacheKey, res.data);
         setStudents(res.data);
       }
     } catch (err) {
-      push(err.message || "Failed to load students", "error");
+      if (cached === undefined) {
+        push(err.message || "Failed to load students", "error");
+      } else {
+        push("Showing cached student list — couldn't refresh right now.", "warning");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -163,7 +189,8 @@ export default function Students({ globalQuery, openAdd, onCloseAdd, onView }) {
 
             {canManage && (
               <button
-                onClick={openAdd}
+                type="button"
+                onClick={() => (onOpenAdd ? onOpenAdd() : setLocalOpenAdd(true))}
                 className="btn-primary"
               >
                 <Plus className="h-4 w-4" /> New Admission
@@ -222,7 +249,8 @@ export default function Students({ globalQuery, openAdd, onCloseAdd, onView }) {
             )}
 
             <button
-              onClick={loadStudents}
+              type="button"
+              onClick={() => loadStudents({ showSpinner: true })}
               className="rounded-xl border border-slate-200 bg-white p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-700"
               title="Refresh roster"
             >
@@ -336,12 +364,14 @@ export default function Students({ globalQuery, openAdd, onCloseAdd, onView }) {
       </div>
 
       {/* Admission Modal */}
-      {openAdd && (
+      {isAddModalOpen && (
         <AdmissionModal
           classes={classes}
-          onClose={onCloseAdd}
+          onClose={closeAddModal}
           onSuccess={() => {
-            onCloseAdd();
+            closeAddModal();
+            invalidateCachePrefix("students:");
+            invalidateCachePrefix("reports:");
             loadStudents();
             push("Student admitted successfully!", "success");
           }}
@@ -355,6 +385,7 @@ export default function Students({ globalQuery, openAdd, onCloseAdd, onView }) {
           onClose={() => setEditTarget(null)}
           onSuccess={() => {
             setEditTarget(null);
+            invalidateCachePrefix("students:");
             loadStudents();
             push("Student updated successfully!", "success");
           }}
@@ -371,6 +402,7 @@ export default function Students({ globalQuery, openAdd, onCloseAdd, onView }) {
           onSuccess={(msg) => {
             setPromoteModalOpen(false);
             setSelectedIds([]);
+            invalidateCachePrefix("students:");
             loadStudents();
             push(msg, "success");
           }}
@@ -397,6 +429,13 @@ function AdmissionModal({ classes, onClose, onSuccess }) {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!classId && classes.length > 0) {
+      setClassId(classes[0]._id);
+      setSectionId(classes[0]?.sections?.[0]?._id || "");
+    }
+  }, [classes, classId]);
 
   const activeClass = classes.find((c) => c._id === classId);
   const sectionsForClass = activeClass?.sections || [];
@@ -447,11 +486,20 @@ function AdmissionModal({ classes, onClose, onSuccess }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in overflow-y-auto">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl my-8">
+      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl my-8 max-h-[90vh] overflow-y-auto">
         <h3 className="text-lg font-bold text-slate-900">New Student Admission</h3>
         <p className="text-xs text-slate-500">
           Enrolls student and issues an official sequence-generated Admission Number
         </p>
+
+        {classes.length === 0 && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
+            <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              No classes or sections found. Please add a Class and Section in Settings first before admitting students.
+            </span>
+          </div>
+        )}
 
         {error && (
           <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">

@@ -97,11 +97,45 @@ export const ROLE_PERMISSIONS = {
 
 /**
  * Checks whether a given user object possesses a specific permission.
+ * Supports both built-in roles and dynamically created custom role types.
  */
 export function can(user, permission) {
   if (!user || !user.role) return false;
-  const permissions = ROLE_PERMISSIONS[user.role] || [];
+  const permissions =
+    Array.isArray(user.permissions) && user.permissions.length > 0
+      ? user.permissions
+      : ROLE_PERMISSIONS[user.role] || (user.baseRole ? ROLE_PERMISSIONS[user.baseRole] : []) || [];
   if (permissions.includes("*")) return true;
   return permissions.includes(permission);
+}
+
+/**
+ * Checks whether a user can view a route/nav item given its allowed built-in roles.
+ */
+export function hasRouteRole(user, allowedRoles = []) {
+  if (!user || !user.role) return false;
+  if (allowedRoles.length === 0) return true;
+  if (Array.isArray(user.permissions) && user.permissions.includes("*")) return true;
+  if (allowedRoles.includes(user.role)) return true;
+  if (user.baseRole && allowedRoles.includes(user.baseRole)) return true;
+  return false;
+}
+
+/**
+ * Format a built-in or custom role key/object into a human-friendly label.
+ */
+export function getRoleLabel(userOrRole, customRoles = []) {
+  if (!userOrRole) return "User";
+  if (typeof userOrRole === "object") {
+    if (userOrRole.roleLabel) return userOrRole.roleLabel;
+    const roleKey = userOrRole.role;
+    if (!roleKey) return "User";
+    const found = customRoles.find((r) => r.key === roleKey);
+    if (found?.name) return found.name;
+    return ROLE_LABELS[roleKey] || roleKey.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+  const found = customRoles.find((r) => r.key === userOrRole);
+  if (found?.name) return found.name;
+  return ROLE_LABELS[userOrRole] || String(userOrRole).replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 

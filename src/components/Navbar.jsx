@@ -13,7 +13,7 @@ import {
 import { ACADEMIC_SESSION } from "../data/mock";
 import { useAuth } from "../lib/auth-context";
 import { useTheme } from "../lib/theme-context";
-import { ROLE_LABELS, can } from "../lib/permissions";
+import { can, getRoleLabel } from "../lib/permissions";
 
 export default function Navbar({ onOpenMobile, onNewAdmission, query, onQueryChange, onNavigate }) {
   const { user, logout } = useAuth();
@@ -40,7 +40,7 @@ export default function Navbar({ onOpenMobile, onNewAdmission, query, onQueryCha
 
   const displayName = user?.name || user?.email?.split("@")[0] || user?.phone || "User Profile";
   const initials = (user?.name || user?.email || user?.role || "U").slice(0, 2).toUpperCase();
-  const roleLabel = ROLE_LABELS[user?.role] || user?.role || "User";
+  const roleLabel = getRoleLabel(user);
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md transition-colors lg:px-6 dark:border-slate-800 dark:bg-slate-900/90">
@@ -124,7 +124,7 @@ export default function Navbar({ onOpenMobile, onNewAdmission, query, onQueryCha
 
               {/* Quick Actions inside Dropdown */}
               <div className="space-y-1">
-                {can(user, "students:create") && (
+                {(can(user, "students:write") || can(user, "students:create")) && (
                   <button
                     type="button"
                     onClick={() => {

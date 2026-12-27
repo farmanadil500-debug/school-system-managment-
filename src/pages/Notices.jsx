@@ -32,6 +32,7 @@ import {
   generateFeeReminderWhatsAppUrl,
   generateNoticeWhatsAppUrl,
 } from "../lib/notices-api";
+import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
 
 const TARGET_ROLE_OPTIONS = [
   { role: ROLES.STUDENT, label: "Students" },
@@ -48,19 +49,21 @@ export default function Notices() {
   const isTeacher = user?.role === ROLES.TEACHER;
   const canCreate = isAdmin || isTeacher;
 
-  // List State
-  const [notices, setNotices] = useState([]);
-  const [meta, setMeta] = useState({ page: 1, limit: 20, total: 0 });
-  const [isLoading, setIsLoading] = useState(true);
-
   // Filter State
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRole, setSelectedRole] = useState("All");
   const [selectedClassId, setSelectedClassId] = useState("All");
   const [selectedStatus, setSelectedStatus] = useState("published");
+  const [meta, setMeta] = useState({ page: 1, limit: 20, total: 0 });
+  const noticesCacheKey = `notices:list:${searchQuery}:${selectedRole}:${selectedClassId}:${selectedStatus}:${meta.page}`;
+  const cachedNotices = getCachedData(noticesCacheKey);
+
+  // List State (SWR initialized)
+  const [notices, setNotices] = useState(() => cachedNotices?.data || []);
+  const [isLoading, setIsLoading] = useState(() => cachedNotices === undefined);
 
   // Metadata
-  const [classesList, setClassesList] = useState([]);
+  const [classesList, setClassesList] = useState(() => getCachedData("notices:classes") || []);
 
   // Modals
   const [viewNotice, setViewNotice] = useState(null);
@@ -96,6 +99,7 @@ export default function Notices() {
       try {
         const res = await apiFetch("/api/v1/academic/classes");
         if (res?.data) {
+          setCachedData("notices:classes", res.data);
           setClassesList(res.data);
         }
       } catch (_err) {
@@ -105,9 +109,17 @@ export default function Notices() {
     loadAcademicClasses();
   }, []);
 
-  // Fetch Notices with Active Filters
+  // Fetch Notices with Active Filters (SWR cached)
   const loadNotices = async () => {
-    setIsLoading(true);
+    const cached = getCachedData(noticesCacheKey);
+    if (cached !== undefined) {
+      setNotices(cached.data);
+      if (cached.meta) setMeta(cached.meta);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
+
     try {
       const res = await fetchNoticesAPI({
         page: meta.page,
@@ -117,11 +129,15 @@ export default function Notices() {
         classId: selectedClassId,
         status: isAdmin ? selectedStatus : "published",
       });
-      setNotices(res.data || []);
+      const nextData = res.data || [];
+      setCachedData(noticesCacheKey, { data: nextData, meta: res.meta });
+      setNotices(nextData);
       if (res.meta) setMeta(res.meta);
     } catch (err) {
-      push({ type: "error", message: err.message || "Failed to load notices" });
-      setNotices([]);
+      if (cached === undefined) {
+        push({ type: "error", message: err.message || "Failed to load notices" });
+        setNotices([]);
+      }
     } finally {
       setIsLoading(false);
     }

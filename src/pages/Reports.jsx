@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef, useLayoutEffect } from "react";
 import {
   BarChart3,
   CalendarCheck,
@@ -28,6 +28,7 @@ import {
   fetchExamReportAPI,
   downloadExamReportCSV,
 } from "../lib/reports-api";
+import { getCachedData, setCachedData } from "../lib/data-cache";
 
 export default function Reports() {
   const { push } = useToast();
@@ -40,18 +41,66 @@ export default function Reports() {
   // Active Tab: "attendance" | "fees" | "exams"
   const defaultTab = isAccountant ? "fees" : "attendance";
   const [activeTab, setActiveTab] = useState(defaultTab);
+  const tabsContainerRef = useRef(null);
+  const tabRefs = useRef({});
+  const [pillStyle, setPillStyle] = useState({ left: 0, width: 0, ready: false });
 
-  // Metadata
-  const [classesList, setClassesList] = useState([]);
-  const [sectionsList, setSectionsList] = useState([]);
-  const [examsList, setExamsList] = useState([]);
+  const reportTabs = useMemo(() => {
+    const items = [];
+    if (!isAccountant) {
+      items.push({ id: "attendance", label: "Attendance", icon: CalendarCheck });
+    }
+    if (!isTeacher) {
+      items.push({ id: "fees", label: "Revenue & Fees", icon: Wallet });
+    }
+    if (!isAccountant) {
+      items.push({ id: "exams", label: "Exams & Results", icon: GraduationCap });
+    }
+    return items;
+  }, [isAccountant, isTeacher]);
+
+  useLayoutEffect(() => {
+    const updatePill = () => {
+      const container = tabsContainerRef.current;
+      const el = tabRefs.current[activeTab];
+      if (!container || !el) {
+        setPillStyle((prev) => ({ ...prev, ready: false }));
+        return;
+      }
+      setPillStyle({
+        left: el.offsetLeft,
+        width: el.offsetWidth,
+        ready: true,
+      });
+    };
+
+    updatePill();
+
+    const activeEl = tabRefs.current[activeTab];
+    if (activeEl && typeof activeEl.scrollIntoView === "function") {
+      activeEl.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+
+    const container = tabsContainerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(updatePill);
+    ro.observe(container);
+    return () => ro.disconnect();
+  }, [activeTab, reportTabs.length]);
+
+  // Metadata (SWR)
+  const cachedRptMeta = getCachedData("reports:meta");
+  const [classesList, setClassesList] = useState(() => cachedRptMeta?.classes || []);
+  const [sectionsList, setSectionsList] = useState(() => cachedRptMeta?.sections || []);
+  const [examsList, setExamsList] = useState(() => cachedRptMeta?.exams || []);
 
   // Attendance Report State
   const [attClassId, setAttClassId] = useState("All");
   const [attSectionId, setAttSectionId] = useState("All");
   const [attStartDate, setAttStartDate] = useState("");
   const [attEndDate, setAttEndDate] = useState("");
-  const [attendanceReport, setAttendanceReport] = useState(null);
+  const attReportKey = `reports:att:${attClassId}:${attSectionId}:${attStartDate}:${attEndDate}`;
+  const [attendanceReport, setAttendanceReport] = useState(() => getCachedData(attReportKey) || null);
   const [isLoadingAttendance, setIsLoadingAttendance] = useState(false);
 
   // Fee Report State
@@ -60,13 +109,17 @@ export default function Reports() {
     new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit" }).format(new Date())
   );
   const [feeStatus, setFeeStatus] = useState("All");
-  const [feeReport, setFeeReport] = useState(null);
+  const feeReportKey = `reports:fee:${feeClassId}:${feePeriod}:${feeStatus}`;
+  const [feeReport, setFeeReport] = useState(() => getCachedData(feeReportKey) || null);
   const [isLoadingFee, setIsLoadingFee] = useState(false);
 
   // Exam Report State
-  const [examId, setExamId] = useState("");
+  const [examId, setExamId] = useState(() => cachedRptMeta?.exams?.[0]?._id || "");
   const [examSectionId, setExamSectionId] = useState("All");
-  const [examReport, setExamReport] = useState(null);
+  const examReportKey = `reports:exam:${examId}:${examSectionId}`;
+  const [examReport, setExamReport] = useState(
+    () => (examId ? getCachedData(examReportKey) : null) || null
+  );
   const [isLoadingExam, setIsLoadingExam] = useState(false);
 
   // 1. Load Reference Metadata
@@ -79,6 +132,15 @@ export default function Reports() {
           apiFetch("/api/v1/exams"),
         ]);
 
+        const nextClasses = classesRes.status === "fulfilled" ? classesRes.value?.data || [] : [];
+        const nextSections = sectionsRes.status === "fulfilled" ? sectionsRes.value?.data || [] : [];
+        const nextExams = examsRes.status === "fulfilled" ? examsRes.value?.data || [] : [];
+        setCachedData("reports:meta", {
+          classes: nextClasses,
+          sections: nextSections,
+          exams: nextExams,
+        });
+
         if (classesRes.status === "fulfilled" && classesRes.value?.data) {
           setClassesList(classesRes.value.data);
         }
@@ -88,7 +150,7 @@ export default function Reports() {
         if (examsRes.status === "fulfilled" && examsRes.value?.data) {
           setExamsList(examsRes.value.data);
           if (examsRes.value.data.length > 0) {
-            setExamId(examsRes.value.data[0]._id);
+            setExamId((prev) => prev || examsRes.value.data[0]._id);
           }
         }
       } catch (_err) {
@@ -106,9 +168,15 @@ export default function Reports() {
     );
   }, [sectionsList, attClassId]);
 
-  // 2. Fetch Attendance Report
+  // 2. Fetch Attendance Report (SWR cached)
   const loadAttendanceReport = async () => {
-    setIsLoadingAttendance(true);
+    const cached = getCachedData(attReportKey);
+    if (cached !== undefined) {
+      setAttendanceReport(cached);
+      setIsLoadingAttendance(false);
+    } else {
+      setIsLoadingAttendance(true);
+    }
     try {
       const res = await fetchAttendanceReportAPI({
         classId: attClassId,
@@ -116,43 +184,67 @@ export default function Reports() {
         startDate: attStartDate,
         endDate: attEndDate,
       });
-      setAttendanceReport(res.data || null);
+      const next = res.data || null;
+      setCachedData(attReportKey, next);
+      setAttendanceReport(next);
     } catch (err) {
-      push({ type: "error", message: err.message || "Failed to load attendance report" });
+      if (cached === undefined) {
+        push({ type: "error", message: err.message || "Failed to load attendance report" });
+      }
     } finally {
       setIsLoadingAttendance(false);
     }
   };
 
-  // 3. Fetch Fee Report
+  // 3. Fetch Fee Report (SWR cached)
   const loadFeeReport = async () => {
-    setIsLoadingFee(true);
+    const cached = getCachedData(feeReportKey);
+    if (cached !== undefined) {
+      setFeeReport(cached);
+      setIsLoadingFee(false);
+    } else {
+      setIsLoadingFee(true);
+    }
     try {
       const res = await fetchFeeReportAPI({
         classId: feeClassId,
         period: feePeriod,
         status: feeStatus,
       });
-      setFeeReport(res.data || null);
+      const next = res.data || null;
+      setCachedData(feeReportKey, next);
+      setFeeReport(next);
     } catch (err) {
-      push({ type: "error", message: err.message || "Failed to load fee report" });
+      if (cached === undefined) {
+        push({ type: "error", message: err.message || "Failed to load fee report" });
+      }
     } finally {
       setIsLoadingFee(false);
     }
   };
 
-  // 4. Fetch Exam Report
+  // 4. Fetch Exam Report (SWR cached)
   const loadExamReport = async () => {
     if (!examId) return;
-    setIsLoadingExam(true);
+    const cached = getCachedData(examReportKey);
+    if (cached !== undefined) {
+      setExamReport(cached);
+      setIsLoadingExam(false);
+    } else {
+      setIsLoadingExam(true);
+    }
     try {
       const res = await fetchExamReportAPI({
         examId,
         sectionId: examSectionId,
       });
-      setExamReport(res.data || null);
+      const next = res.data || null;
+      setCachedData(examReportKey, next);
+      setExamReport(next);
     } catch (err) {
-      push({ type: "error", message: err.message || "Failed to load exam report" });
+      if (cached === undefined) {
+        push({ type: "error", message: err.message || "Failed to load exam report" });
+      }
     } finally {
       setIsLoadingExam(false);
     }
@@ -188,54 +280,53 @@ export default function Reports() {
         subtitle="Performance analytics, fee revenue audits, and official CSV data exports."
       />
 
-      {/* Tabs */}
-      <div className="flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm max-w-xl">
-        {!isAccountant && (
-          <button
-            onClick={() => setActiveTab("attendance")}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold transition ${
-              activeTab === "attendance"
-                ? "bg-brand-600 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <CalendarCheck className="h-4 w-4" />
-            <span>Attendance</span>
-          </button>
-        )}
+      {/* Tabs with smooth horizontal sliding indicator & scroll */}
+      <div
+        ref={tabsContainerRef}
+        className="relative flex w-full max-w-xl items-center gap-1.5 overflow-x-auto scroll-smooth rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      >
+        {/* Sliding active pill */}
+        <div
+          aria-hidden="true"
+          style={{
+            transform: `translate3d(${pillStyle.left}px, 0, 0)`,
+            width: `${pillStyle.width}px`,
+            opacity: pillStyle.ready ? 1 : 0,
+          }}
+          className="pointer-events-none absolute bottom-1.5 left-0 top-1.5 z-0 rounded-xl bg-brand-600 shadow-sm transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+        />
 
-        {!isTeacher && (
-          <button
-            onClick={() => setActiveTab("fees")}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold transition ${
-              activeTab === "fees"
-                ? "bg-brand-600 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Wallet className="h-4 w-4" />
-            <span>Revenue & Fees</span>
-          </button>
-        )}
-
-        {!isAccountant && (
-          <button
-            onClick={() => setActiveTab("exams")}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold transition ${
-              activeTab === "exams"
-                ? "bg-brand-600 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <GraduationCap className="h-4 w-4" />
-            <span>Exams & Results</span>
-          </button>
-        )}
+        {reportTabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              ref={(el) => {
+                tabRefs.current[tab.id] = el;
+              }}
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative z-10 flex min-w-max flex-1 shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors duration-200 ${
+                isActive
+                  ? "text-white"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              }`}
+            >
+              <Icon
+                className={`h-4 w-4 transition-transform duration-200 ${
+                  isActive ? "scale-105" : ""
+                }`}
+              />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* TAB 1: ATTENDANCE REPORTS */}
       {activeTab === "attendance" && (
-        <div className="space-y-5">
+        <div key="tab-attendance" className="space-y-5 animate-fade-in">
           {/* Filter Bar */}
           <div className="card p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-5 items-end">
@@ -396,7 +487,7 @@ export default function Reports() {
 
       {/* TAB 2: FEE REVENUE & COLLECTIONS */}
       {activeTab === "fees" && (
-        <div className="space-y-5">
+        <div key="tab-fees" className="space-y-5 animate-fade-in">
           {/* Filter Bar */}
           <div className="card p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4 items-end">
@@ -550,7 +641,7 @@ export default function Reports() {
 
       {/* TAB 3: ACADEMIC EXAMS & PERFORMANCE */}
       {activeTab === "exams" && (
-        <div className="space-y-5">
+        <div key="tab-exams" className="space-y-5 animate-fade-in">
           {/* Filter Bar */}
           <div className="card p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 items-end">

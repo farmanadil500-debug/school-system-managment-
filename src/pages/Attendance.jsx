@@ -33,6 +33,7 @@ import {
 } from "../lib/attendance-api";
 import { useAuth } from "../lib/auth-context";
 import { can, ROLES } from "../lib/permissions";
+import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
 
 const STATUS_CONFIG = {
   Present: {
@@ -81,30 +82,38 @@ export default function Attendance({ students = [] }) {
   // Tabs: "mark" | "history" | "low_attendance"
   const [activeTab, setActiveTab] = useState("mark");
 
-  // Academic Structure from DB
-  const [classesList, setClassesList] = useState([]);
-  const [selectedClassId, setSelectedClassId] = useState("");
-  const [selectedSectionId, setSelectedSectionId] = useState("");
+  // Academic Structure from DB (initialized from SWR cache)
+  const cachedAttClasses = getCachedData("attendance:classes");
+  const [classesList, setClassesList] = useState(() => cachedAttClasses || []);
+  const [selectedClassId, setSelectedClassId] = useState(() => cachedAttClasses?.[0]?._id || "");
+  const [selectedSectionId, setSelectedSectionId] = useState(
+    () => cachedAttClasses?.[0]?.sections?.[0]?._id || ""
+  );
 
   // Marking Sheet State
   const [date, setDate] = useState(today);
-  const [roster, setRoster] = useState([]);
-  const [marks, setMarks] = useState({});
-  const [remarks, setRemarks] = useState({});
-  const [canEdit, setCanEdit] = useState(true);
-  const [isSaved, setIsSaved] = useState(false);
+  const sheetCacheKey = `attendance:sheet:${selectedSectionId}:${date}`;
+  const cachedSheet = selectedSectionId ? getCachedData(sheetCacheKey) : undefined;
+  const [roster, setRoster] = useState(() => cachedSheet?.roster || []);
+  const [marks, setMarks] = useState(() => cachedSheet?.marks || {});
+  const [remarks, setRemarks] = useState(() => cachedSheet?.remarks || {});
+  const [canEdit, setCanEdit] = useState(() => cachedSheet?.canEdit ?? true);
+  const [isSaved, setIsSaved] = useState(() => cachedSheet?.isSaved ?? false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // History Tab State
-  const [historyList, setHistoryList] = useState([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
   const [historyClassFilter, setHistoryClassFilter] = useState("All");
   const [historyStartDate, setHistoryStartDate] = useState("");
   const [historyEndDate, setHistoryEndDate] = useState("");
+  const historyCacheKey = `attendance:history:${historyClassFilter}:${historyStartDate}:${historyEndDate}`;
+  const [historyList, setHistoryList] = useState(() => getCachedData(historyCacheKey) || []);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   // Low Attendance Tab State
-  const [lowAttendanceList, setLowAttendanceList] = useState([]);
+  const [lowAttendanceList, setLowAttendanceList] = useState(
+    () => getCachedData("attendance:low") || []
+  );
   const [lowAttendanceLoading, setLowAttendanceLoading] = useState(false);
 
   // 1. Fetch Classes and Sections from Academic API
@@ -113,13 +122,14 @@ export default function Attendance({ students = [] }) {
       try {
         const res = await apiFetch("/api/v1/academic/classes");
         if (res?.data && res.data.length > 0) {
+          setCachedData("attendance:classes", res.data);
           setClassesList(res.data);
           const firstClass = res.data[0];
-          setSelectedClassId(firstClass._id);
+          setSelectedClassId((prev) => prev || firstClass._id);
           if (firstClass.sections && firstClass.sections.length > 0) {
-            setSelectedSectionId(firstClass.sections[0]._id);
+            setSelectedSectionId((prev) => prev || firstClass.sections[0]._id);
           }
-        } else {
+        } else if (!cachedAttClasses) {
           // Fallback to mock classes if none in DB
           setClassesList(
             CLASSES.map((c, i) => ({
@@ -170,11 +180,22 @@ export default function Attendance({ students = [] }) {
     }
   }, [availableSections, selectedSectionId]);
 
-  // 2. Fetch Attendance Sheet for selected date and section
+  // 2. Fetch Attendance Sheet for selected date and section (SWR cached)
   const loadAttendanceSheet = async () => {
     if (!selectedSectionId) return;
 
-    setIsLoading(true);
+    const cached = getCachedData(sheetCacheKey);
+    if (cached !== undefined) {
+      setRoster(cached.roster);
+      setMarks(cached.marks);
+      setRemarks(cached.remarks);
+      setCanEdit(cached.canEdit);
+      setIsSaved(cached.isSaved);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
+
     try {
       const res = await fetchSectionAttendanceAPI({
         sectionId: selectedSectionId,
@@ -183,48 +204,56 @@ export default function Attendance({ students = [] }) {
 
       if (res?.data) {
         const data = res.data;
-        setRoster(data.records || []);
-        setCanEdit(data.canEdit ?? true);
-        setIsSaved(data.isSaved ?? false);
-
+        const records = data.records || [];
         const loadedMarks = {};
         const loadedRemarks = {};
-        (data.records || []).forEach((r) => {
+        records.forEach((r) => {
           loadedMarks[r.studentId] = r.status || "Present";
           if (r.remarks) loadedRemarks[r.studentId] = r.remarks;
         });
-
-        setMarks(loadedMarks);
-        setRemarks(loadedRemarks);
+        const nextPayload = {
+          roster: records,
+          marks: loadedMarks,
+          remarks: loadedRemarks,
+          canEdit: data.canEdit ?? true,
+          isSaved: data.isSaved ?? false,
+        };
+        setCachedData(sheetCacheKey, nextPayload);
+        setRoster(nextPayload.roster);
+        setCanEdit(nextPayload.canEdit);
+        setIsSaved(nextPayload.isSaved);
+        setMarks(nextPayload.marks);
+        setRemarks(nextPayload.remarks);
       }
     } catch (_err) {
-      // Fallback: build roster from mock students
-      const fallbackRoster = (students || [])
-        .filter(
-          (s) =>
-            s.class === (currentClass?.name || "Grade 1") &&
-            s.section ===
-              (availableSections.find((sec) => sec._id === selectedSectionId)
-                ?.name || "A")
-        )
-        .map((s) => ({
-          studentId: s.id || s._id,
-          name: s.name,
-          admissionNo: `ADM-${s.rollNo}`,
-          rollNo: s.rollNo,
-          gender: s.gender,
-          status: "Present",
-          remarks: "",
-        }));
+      if (cached === undefined) {
+        const fallbackRoster = (students || [])
+          .filter(
+            (s) =>
+              s.class === (currentClass?.name || "Grade 1") &&
+              s.section ===
+                (availableSections.find((sec) => sec._id === selectedSectionId)
+                  ?.name || "A")
+          )
+          .map((s) => ({
+            studentId: s.id || s._id,
+            name: s.name,
+            admissionNo: `ADM-${s.rollNo}`,
+            rollNo: s.rollNo,
+            gender: s.gender,
+            status: "Present",
+            remarks: "",
+          }));
 
-      setRoster(fallbackRoster);
-      const fallbackMarks = {};
-      fallbackRoster.forEach((r) => {
-        fallbackMarks[r.studentId] = "Present";
-      });
-      setMarks(fallbackMarks);
-      setCanEdit(true);
-      setIsSaved(false);
+        setRoster(fallbackRoster);
+        const fallbackMarks = {};
+        fallbackRoster.forEach((r) => {
+          fallbackMarks[r.studentId] = "Present";
+        });
+        setMarks(fallbackMarks);
+        setCanEdit(true);
+        setIsSaved(false);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -236,9 +265,15 @@ export default function Attendance({ students = [] }) {
     }
   }, [date, selectedSectionId, activeTab]);
 
-  // 3. Fetch History List across all dates
+  // 3. Fetch History List across all dates (SWR cached)
   const loadHistory = async () => {
-    setHistoryLoading(true);
+    const cached = getCachedData(historyCacheKey);
+    if (cached !== undefined) {
+      setHistoryList(cached);
+      setHistoryLoading(false);
+    } else {
+      setHistoryLoading(true);
+    }
     try {
       const res = await fetchAttendanceHistoryAPI({
         classId: historyClassFilter !== "All" ? historyClassFilter : undefined,
@@ -248,8 +283,9 @@ export default function Attendance({ students = [] }) {
       });
 
       if (res?.data && res.data.length > 0) {
+        setCachedData(historyCacheKey, res.data);
         setHistoryList(res.data);
-      } else {
+      } else if (cached === undefined) {
         // Fallback sample history for nice demonstration
         setHistoryList([
           {
@@ -315,18 +351,25 @@ export default function Attendance({ students = [] }) {
     }
   }, [activeTab, historyClassFilter, historyStartDate, historyEndDate]);
 
-  // 4. Fetch Low Attendance Students
+  // 4. Fetch Low Attendance Students (SWR cached)
   const loadLowAttendance = async () => {
-    setLowAttendanceLoading(true);
+    const cached = getCachedData("attendance:low");
+    if (cached !== undefined) {
+      setLowAttendanceList(cached);
+      setLowAttendanceLoading(false);
+    } else {
+      setLowAttendanceLoading(true);
+    }
     try {
       const res = await fetchLowAttendanceListAPI({ threshold: 75 });
       if (res?.data) {
+        setCachedData("attendance:low", res.data);
         setLowAttendanceList(res.data);
-      } else {
+      } else if (cached === undefined) {
         setLowAttendanceList([]);
       }
     } catch (_e) {
-      setLowAttendanceList([]);
+      if (cached === undefined) setLowAttendanceList([]);
     } finally {
       setLowAttendanceLoading(false);
     }
