@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   Printer,
   X,
@@ -302,17 +303,29 @@ export default function FeeChallanModal({ open, onClose, challan }) {
     window.print();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 print:static print:block print:p-0">
+  const handleBackdropClick = (e) => {
+    if (e.target === e.currentTarget || e.target?.dataset?.modalBackdrop === "true") {
+      onClose?.();
+    }
+  };
+
+  const modalContent = (
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6 print:static print:block print:p-0"
+    >
       {/* Dark backdrop */}
       <div
         data-modal-backdrop="true"
-        className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm transition-opacity no-print"
+        className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm transition-opacity no-print cursor-pointer"
         onClick={onClose}
       />
 
       {/* Modal Container */}
-      <div className="relative z-10 w-full max-w-7xl max-h-[96vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-300 overflow-hidden no-dark-inversion print:static print:max-h-none print:w-full print:border-none print:shadow-none print:rounded-none print:block print:overflow-visible">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative z-10 w-full max-w-6xl max-h-[94vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-300 overflow-hidden no-dark-inversion print:static print:max-h-none print:max-w-none print:w-full print:border-none print:shadow-none print:rounded-none print:block print:overflow-visible"
+      >
         {/* Top Controls Header (Strictly hidden during window.print) */}
         <div className="flex items-center justify-between border-b border-slate-200 px-4 sm:px-6 py-3 bg-slate-50 no-print">
           <div className="flex items-center gap-3">
@@ -474,4 +487,6 @@ export default function FeeChallanModal({ open, onClose, challan }) {
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : modalContent;
 }

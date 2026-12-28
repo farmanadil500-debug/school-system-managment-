@@ -68,10 +68,10 @@ export default function Login() {
     <div
       style={{
         background:
-          "linear-gradient(180deg, #0092e4 0%, #6bc4f5 38%, #c7e6fb 68%, #073374 100%)",
+          "linear-gradient(180deg, #07387f 0%, #062b63 52%, #041b42 100%)",
         colorScheme: "light",
       }}
-      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-x-hidden p-4 lg:h-screen lg:w-screen lg:flex-row lg:items-center lg:justify-end lg:overflow-hidden lg:pr-10 xl:pr-16"
+      className="relative flex min-h-[100dvh] w-full flex-col items-center justify-start overflow-x-hidden px-4 pt-[clamp(200px,55vw,410px)] pb-6 lg:h-screen lg:min-h-0 lg:w-screen lg:flex-row lg:items-center lg:justify-end lg:overflow-hidden lg:p-0 lg:pr-10 xl:pr-16"
     >
       {/* Desktop: Full-Screen (100vw x 100vh) 16:9 Uncropped Original Background */}
       <div className="pointer-events-none fixed inset-0 hidden h-screen w-screen overflow-hidden lg:block select-none">
@@ -101,20 +101,30 @@ export default function Login() {
         </div>
       </div>
 
-      {/* Mobile / Tablet: Clean Responsive Uncropped Banner on Top */}
-      <div className="relative z-10 mb-5 w-full max-w-md overflow-hidden rounded-2xl shadow-lg ring-1 ring-white/40 lg:hidden">
-        <img
-          src={loginBg}
-          alt="Swat Ideal Academy Ghar Shin"
-          className="block h-auto w-full object-contain select-none"
-        />
+      {/* Mobile / Tablet: Seamless Full-Bleed Background Layer Underneath Login Card */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden lg:hidden select-none">
+        <div className="relative w-full">
+          <img
+            src={loginBg}
+            alt="Swat Ideal Academy Ghar Shin"
+            className="block h-auto w-full object-contain"
+          />
+          <div
+            aria-hidden="true"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(6,45,107,0) 0%, rgba(6,45,107,0.75) 68%, #062b63 100%)",
+            }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-8"
+          />
+        </div>
       </div>
 
-      {/* Right Side Login Card (Exact Reference Design) */}
+      {/* Floating Login Card (Foreground on top of background across all screens) */}
       <div className="login-card-light relative z-10 w-full max-w-[390px] xl:max-w-[420px] animate-fade-in">
         <div
           style={{ backgroundColor: "#ffffff", color: "#08244b" }}
-          className="rounded-[22px] border border-white/80 bg-white px-7 py-7 shadow-[0_20px_50px_rgba(8,36,75,0.22)]"
+          className="rounded-[22px] border border-white/85 bg-white px-5 py-6 sm:px-7 sm:py-7 shadow-[0_20px_50px_rgba(4,24,62,0.45)]"
         >
           {/* Heading + Subtitle + Gold Accent Line */}
           <div className="text-center">
