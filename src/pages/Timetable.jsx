@@ -900,7 +900,7 @@ export default function Timetable() {
             <button
               type="button"
               onClick={() => setIsAddSlotOpen(false)}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              className="btn-secondary py-2 px-4 text-xs"
             >
               Cancel
             </button>
@@ -1012,7 +1012,7 @@ export default function Timetable() {
           <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
             <button
               onClick={() => setIsPrintModalOpen(false)}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              className="btn-secondary py-2 px-4 text-xs"
             >
               Close
             </button>

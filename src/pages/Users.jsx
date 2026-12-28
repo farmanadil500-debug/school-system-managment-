@@ -28,6 +28,7 @@ import {
 import { ROLES, ROLE_LABELS, ROLE_PERMISSIONS, getRoleLabel } from "../lib/permissions";
 import { useAuth } from "../lib/auth-context";
 import { useToast } from "../components/Toast";
+import Modal from "../components/Modal";
 import CustomSelect from "../components/CustomSelect";
 import Pagination, { usePagination } from "../components/Pagination";
 import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
@@ -202,14 +203,6 @@ export default function UsersPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setRoleModalState({ mode: "create" })}
-            className="btn-secondary"
-          >
-            <ShieldPlus className="h-4 w-4 text-brand-600" />
-            New Role Type
-          </button>
-          <button
-            type="button"
             onClick={() => setCreateUserOpen(true)}
             className="btn-primary"
           >
@@ -239,11 +232,10 @@ export default function UsersPage() {
             tabButtonRefs.current.users = el;
           }}
           onClick={() => setActiveTab("users")}
-          className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
-            activeTab === "users"
+          className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${activeTab === "users"
               ? "text-white"
               : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-          }`}
+            }`}
         >
           <Users className="h-4 w-4" />
           <span>User Accounts ({users.length})</span>
@@ -254,11 +246,10 @@ export default function UsersPage() {
             tabButtonRefs.current.roles = el;
           }}
           onClick={() => setActiveTab("roles")}
-          className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
-            activeTab === "roles"
+          className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${activeTab === "roles"
               ? "text-white"
               : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-          }`}
+            }`}
         >
           <Layers className="h-4 w-4" />
           <span>Role Types ({systemRoles.length + customRoles.length})</span>
@@ -625,19 +616,23 @@ export default function UsersPage() {
       )}
 
       {/* Delete Role Confirmation Modal */}
-      {deleteRoleTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-base font-bold text-slate-900">Delete Role Type?</h3>
-            <p className="mt-1.5 text-xs text-slate-500">
+      <Modal
+        open={!!deleteRoleTarget}
+        onClose={() => setDeleteRoleTarget(null)}
+        title="Delete Role Type?"
+        size="sm"
+      >
+        {deleteRoleTarget && (
+          <div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Are you sure you want to delete{" "}
-              <span className="font-bold text-slate-800">{deleteRoleTarget.name}</span>? This cannot be undone.
+              <span className="font-bold text-slate-800 dark:text-slate-100">{deleteRoleTarget.name}</span>? This cannot be undone.
             </p>
             <div className="mt-5 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteRoleTarget(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                className="btn-secondary py-2 px-4 text-xs"
               >
                 Cancel
               </button>
@@ -650,8 +645,8 @@ export default function UsersPage() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }
@@ -688,94 +683,95 @@ function CreateUserModal({ assignableRoles, onClose, onOpenRoleBuilder, onSucces
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <h3 className="text-lg font-bold text-slate-900">Add New User</h3>
-        <p className="text-xs text-slate-500">Create an authenticated portal account</p>
+    <Modal
+      open
+      onClose={onClose}
+      title="Add New User"
+      subtitle="Create an authenticated portal account"
+      size="sm"
+    >
+      {error && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
-        {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Email Address</label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="e.g. teacher@swatideal.com"
+            className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700">Email Address</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. teacher@swatideal.com"
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-            />
-          </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Mobile Phone</label>
+          <input
+            type="text"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="e.g. 03001234567"
+            className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700">Mobile Phone</label>
-            <input
-              type="text"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="e.g. 03001234567"
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-            />
-          </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Initial Password (min 8 chars)
+          </label>
+          <input
+            type="password"
+            required
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700">
-              Initial Password (min 8 chars)
-            </label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold text-slate-700">Portal Role</label>
-              <button
-                type="button"
-                onClick={onOpenRoleBuilder}
-                className="text-[11px] font-semibold text-brand-600 hover:underline"
-              >
-                + Add Custom Role
-              </button>
-            </div>
-            <CustomSelect
-              value={role}
-              onChange={setRole}
-              options={assignableRoles.map((r) => ({
-                value: r.key,
-                label: `${r.label}${r.isCustom ? " (Custom)" : ""}`,
-              }))}
-              ariaLabel="Select portal role"
-              className="mt-1 w-full"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-2.5 pt-4">
+        <div>
+          <div className="flex items-center justify-between">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Portal Role</label>
             <button
               type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-transparent px-4 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+              onClick={onOpenRoleBuilder}
+              className="text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-400"
             >
-              Cancel
-            </button>
-            <button type="submit" disabled={isSubmitting} className="btn-primary">
-              {isSubmitting ? "Creating…" : "Create User"}
+              + Add Custom Role
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+          <CustomSelect
+            value={role}
+            onChange={setRole}
+            options={assignableRoles.map((r) => ({
+              value: r.key,
+              label: `${r.label}${r.isCustom ? " (Custom)" : ""}`,
+            }))}
+            ariaLabel="Select portal role"
+            className="mt-1 w-full"
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-2.5 pt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-secondary py-2 px-4 text-xs"
+          >
+            Cancel
+          </button>
+          <button type="submit" disabled={isSubmitting} className="btn-primary">
+            {isSubmitting ? "Creating…" : "Create User"}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -800,68 +796,65 @@ function EditUserRoleModal({ user, assignableRoles, customRoles, currentUserRole
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-        <h3 className="text-base font-bold text-slate-900">Assign Role & Status</h3>
-        <p className="text-xs text-slate-500">
-          Update portal access for{" "}
-          <span className="font-semibold text-slate-700">{user.email || user.phone}</span>
-          {" "}({getRoleLabel(user, customRoles)})
-        </p>
+    <Modal
+      open
+      onClose={onClose}
+      title="Assign Role & Status"
+      subtitle={`Update portal access for ${user.email || user.phone} (${getRoleLabel(user, customRoles)})`}
+      size="sm"
+    >
+      {error && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
-        {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+      <form onSubmit={handleSave} className="space-y-3.5">
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Assigned Role</label>
+          <CustomSelect
+            value={role}
+            disabled={user.role === ROLES.SUPER_ADMIN && currentUserRole !== ROLES.SUPER_ADMIN}
+            onChange={setRole}
+            options={assignableRoles.map((r) => ({
+              value: r.key,
+              label: `${r.label}${r.isCustom ? " (Custom)" : ""}`,
+            }))}
+            ariaLabel="Assign portal role"
+            className="mt-1 w-full"
+          />
+        </div>
 
-        <form onSubmit={handleSave} className="mt-4 space-y-3.5">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700">Assigned Role</label>
-            <CustomSelect
-              value={role}
-              disabled={user.role === ROLES.SUPER_ADMIN && currentUserRole !== ROLES.SUPER_ADMIN}
-              onChange={setRole}
-              options={assignableRoles.map((r) => ({
-                value: r.key,
-                label: `${r.label}${r.isCustom ? " (Custom)" : ""}`,
-              }))}
-              ariaLabel="Assign portal role"
-              className="mt-1 w-full"
-            />
-          </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Account Status</label>
+          <CustomSelect
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: "active", label: "Active", dotClass: "bg-emerald-500" },
+              { value: "inactive", label: "Inactive", dotClass: "bg-slate-400" },
+              { value: "locked", label: "Locked", dotClass: "bg-rose-500" },
+            ]}
+            ariaLabel="Select account status"
+            className="mt-1 w-full"
+          />
+        </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700">Account Status</label>
-            <CustomSelect
-              value={status}
-              onChange={setStatus}
-              options={[
-                { value: "active", label: "Active", dotClass: "bg-emerald-500" },
-                { value: "inactive", label: "Inactive", dotClass: "bg-slate-400" },
-                { value: "locked", label: "Locked", dotClass: "bg-rose-500" },
-              ]}
-              ariaLabel="Select account status"
-              className="mt-1 w-full"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button type="submit" disabled={isSubmitting} className="btn-primary">
-              {isSubmitting ? "Saving…" : "Save Changes"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-secondary py-2 px-4 text-xs"
+          >
+            Cancel
+          </button>
+          <button type="submit" disabled={isSubmitting} className="btn-primary">
+            {isSubmitting ? "Saving…" : "Save Changes"}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -910,122 +903,119 @@ function RoleTypeModal({ mode, initialRole, permissionCatalog, onClose, onSucces
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
-        <h3 className="text-lg font-bold text-slate-900">
-          {mode === "edit" ? "Edit Role Type" : "Create New Role Type"}
-        </h3>
-        <p className="text-xs text-slate-500">
-          Define a role type and choose which portal features users with this role can access.
-        </p>
+    <Modal
+      open
+      onClose={onClose}
+      title={mode === "edit" ? "Edit Role Type" : "Create New Role Type"}
+      subtitle="Define a role type and choose which portal features users with this role can access."
+      size="lg"
+    >
+      {error && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
-        {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">Role Name *</label>
-              <input
-                type="text"
-                required
-                minLength={2}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Vice Principal, Exam Controller"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Access Level Template *
-              </label>
-              <CustomSelect
-                value={baseRole}
-                onChange={handleTemplateChange}
-                options={BASE_ROLE_TEMPLATES.map((tpl) => ({
-                  value: tpl.value,
-                  label: tpl.label,
-                }))}
-                ariaLabel="Select access level template"
-                className="mt-1 w-full"
-              />
-            </div>
-          </div>
-
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-semibold text-slate-700">
-              Description (Optional)
-            </label>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Role Name *</label>
             <input
               type="text"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Briefly describe responsibilities of this role"
+              required
+              minLength={2}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Vice Principal, Exam Controller"
               className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
             />
           </div>
 
-          {/* Permissions Matrix */}
-          <div className="space-y-2.5 border-t border-slate-100 pt-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                Portal Permissions ({permissions.length} selected)
-              </span>
-            </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Access Level Template *
+            </label>
+            <CustomSelect
+              value={baseRole}
+              onChange={handleTemplateChange}
+              options={BASE_ROLE_TEMPLATES.map((tpl) => ({
+                value: tpl.value,
+                label: tpl.label,
+              }))}
+              ariaLabel="Select access level template"
+              className="mt-1 w-full"
+            />
+          </div>
+        </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {(permissionCatalog || []).map((grp) => (
-                <div
-                  key={grp.group}
-                  className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-800/40"
-                >
-                  <p className="mb-2 text-xs font-bold text-slate-800">{grp.group}</p>
-                  <div className="space-y-1.5">
-                    {grp.items.map((item) => (
-                      <label
-                        key={item.key}
-                        className="flex cursor-pointer items-center gap-2 text-xs text-slate-600 hover:text-slate-900"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={permissions.includes(item.key)}
-                          onChange={() => togglePermission(item.key)}
-                          className="rounded text-brand-600"
-                        />
-                        <span>{item.label}</span>
-                      </label>
-                    ))}
-                  </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Description (Optional)
+          </label>
+          <input
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Briefly describe responsibilities of this role"
+            className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
+
+        {/* Permissions Matrix */}
+        <div className="space-y-2.5 border-t border-slate-100 pt-3 dark:border-slate-800">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              Portal Permissions ({permissions.length} selected)
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {(permissionCatalog || []).map((grp) => (
+              <div
+                key={grp.group}
+                className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-800/40"
+              >
+                <p className="mb-2 text-xs font-bold text-slate-800 dark:text-slate-100">{grp.group}</p>
+                <div className="space-y-1.5">
+                  {grp.items.map((item) => (
+                    <label
+                      key={item.key}
+                      className="flex cursor-pointer items-center gap-2 text-xs text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={permissions.includes(item.key)}
+                        onChange={() => togglePermission(item.key)}
+                        className="rounded text-brand-600"
+                      />
+                      <span>{item.label}</span>
+                    </label>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
+        </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button type="submit" disabled={isSubmitting} className="btn-primary">
-              {isSubmitting
-                ? "Saving…"
-                : mode === "edit"
-                  ? "Update Role Type"
-                  : "Create Role Type"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-secondary py-2 px-4 text-xs"
+          >
+            Cancel
+          </button>
+          <button type="submit" disabled={isSubmitting} className="btn-primary">
+            {isSubmitting
+              ? "Saving…"
+              : mode === "edit"
+                ? "Update Role Type"
+                : "Create Role Type"}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -1054,60 +1044,58 @@ function ResetPasswordModal({ user, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-        <h3 className="text-base font-bold text-slate-900">Reset User Password</h3>
-        <p className="text-xs text-slate-500">
-          Reset password for{" "}
-          <span className="font-semibold text-slate-700">{user.email || user.phone}</span>
-        </p>
+    <Modal
+      open
+      onClose={onClose}
+      title="Reset User Password"
+      subtitle={`Reset password for ${user.email || user.phone}`}
+      size="sm"
+    >
+      {error && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
-        {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
+      {success ? (
+        <div className="mt-2 text-center">
+          <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
+          <p className="mt-2 text-sm font-semibold text-slate-800 dark:text-slate-100">Password Reset Completed</p>
+          <button onClick={onClose} className="btn-primary mt-4 w-full justify-center">
+            Done
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleReset} className="space-y-3">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              New Password (min 8 chars)
+            </label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="••••••••"
+              className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+            />
           </div>
-        )}
-
-        {success ? (
-          <div className="mt-4 text-center">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
-            <p className="mt-2 text-sm font-semibold text-slate-800">Password Reset Completed</p>
-            <button onClick={onClose} className="btn-primary mt-4 w-full justify-center">
-              Done
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-secondary py-2 px-4 text-xs"
+            >
+              Cancel
+            </button>
+            <button type="submit" disabled={isSubmitting} className="btn-primary">
+              {isSubmitting ? "Resetting…" : "Reset Password"}
             </button>
           </div>
-        ) : (
-          <form onSubmit={handleReset} className="mt-4 space-y-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                New Password (min 8 chars)
-              </label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="••••••••"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-              />
-            </div>
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xl border border-slate-200 bg-transparent px-4 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
-              >
-                Cancel
-              </button>
-              <button type="submit" disabled={isSubmitting} className="btn-primary">
-                {isSubmitting ? "Resetting…" : "Reset Password"}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+        </form>
+      )}
+    </Modal>
   );
 }

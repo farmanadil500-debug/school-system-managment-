@@ -119,6 +119,29 @@ html.dark .text-slate-500 {
   /* slate-400 */
 }
 
+/* Dark-mode hover safety: prevent hover:bg-slate-50 / slate-100 / white from turning buttons white and hiding light text */
+html.dark .hover\:bg-white:not(.pure-white-paper):not(.pure-white-paper *):not(.challan-sheet):not(.challan-sheet *):not(.login-card-light):not(.login-card-light *):hover {
+  background-color: #1e293b !important;
+}
+
+html.dark .hover\:bg-slate-50:not(.pure-white-paper):not(.pure-white-paper *):not(.challan-sheet):not(.challan-sheet *):not(.login-card-light):not(.login-card-light *):hover,
+html.dark .hover\:bg-slate-50\/50:not(.pure-white-paper *):not(.challan-sheet *):hover,
+html.dark .hover\:bg-slate-50\/60:not(.pure-white-paper *):not(.challan-sheet *):hover,
+html.dark .hover\:bg-slate-50\/70:not(.pure-white-paper *):not(.challan-sheet *):hover,
+html.dark .hover\:bg-slate-50\/80:not(.pure-white-paper *):not(.challan-sheet *):hover {
+  background-color: rgba(30, 41, 59, 0.75) !important;
+}
+
+html.dark .hover\:bg-slate-100:not(.pure-white-paper):not(.pure-white-paper *):not(.challan-sheet):not(.challan-sheet *):not(.login-card-light):not(.login-card-light *):hover {
+  background-color: #334155 !important;
+}
+
+html.dark .hover\:text-slate-900:not(.pure-white-paper *):not(.challan-sheet *):not(.login-card-light *):hover,
+html.dark .hover\:text-slate-800:not(.pure-white-paper *):not(.challan-sheet *):not(.login-card-light *):hover,
+html.dark .hover\:text-slate-700:not(.pure-white-paper *):not(.challan-sheet *):not(.login-card-light *):hover {
+  color: #f8fafc !important;
+}
+
 html.dark select,
 html.dark input:not([type="checkbox"]):not([type="radio"]) {
   background-color: #1e293b !important;

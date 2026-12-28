@@ -439,74 +439,75 @@ function EditStudentModal({ student, onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <h3 className="text-base font-bold text-slate-900">Edit Student Record</h3>
-        <p className="text-xs text-slate-500">{student.admissionNo}</p>
+    <Modal
+      open
+      onClose={onClose}
+      title="Edit Student Record"
+      subtitle={student.admissionNo}
+      size="sm"
+    >
+      {error && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
-        {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div>
+          <label className="label">Full Name</label>
+          <input required className="input" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label">Full Name</label>
-            <input required className="input" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="label">Gender</label>
-              <CustomSelect
-                value={gender}
-                onChange={setGender}
-                options={[
-                  { value: "male", label: "Male" },
-                  { value: "female", label: "Female" },
-                  { value: "other", label: "Other" },
-                ]}
-                ariaLabel="Student gender"
-                className="w-full"
-              />
-            </div>
-
-            <div>
-              <label className="label">Status</label>
-              <CustomSelect
-                value={status}
-                onChange={setStatus}
-                options={[
-                  { value: "active", label: "Active", dotClass: "bg-emerald-500" },
-                  { value: "inactive", label: "Inactive", dotClass: "bg-slate-400" },
-                  { value: "graduated", label: "Graduated", dotClass: "bg-brand-500" },
-                  { value: "withdrawn", label: "Withdrawn", dotClass: "bg-rose-500" },
-                ]}
-                ariaLabel="Student status"
-                className="w-full"
-              />
-            </div>
+            <label className="label">Gender</label>
+            <CustomSelect
+              value={gender}
+              onChange={setGender}
+              options={[
+                { value: "male", label: "Male" },
+                { value: "female", label: "Female" },
+                { value: "other", label: "Other" },
+              ]}
+              ariaLabel="Student gender"
+              className="w-full"
+            />
           </div>
 
           <div>
-            <label className="label">Emergency Phone</label>
-            <input className="input" value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} />
+            <label className="label">Status</label>
+            <CustomSelect
+              value={status}
+              onChange={setStatus}
+              options={[
+                { value: "active", label: "Active", dotClass: "bg-emerald-500" },
+                { value: "inactive", label: "Inactive", dotClass: "bg-slate-400" },
+                { value: "graduated", label: "Graduated", dotClass: "bg-brand-500" },
+                { value: "withdrawn", label: "Withdrawn", dotClass: "bg-rose-500" },
+              ]}
+              ariaLabel="Student status"
+              className="w-full"
+            />
           </div>
+        </div>
 
-          <div>
-            <label className="label">Residential Address</label>
-            <textarea rows={2} className="input" value={address} onChange={(e) => setAddress(e.target.value)} />
-          </div>
+        <div>
+          <label className="label">Emergency Phone</label>
+          <input className="input" value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} />
+        </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3">
-            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? "Saving…" : "Save Changes"}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div>
+          <label className="label">Residential Address</label>
+          <textarea rows={2} className="input" value={address} onChange={(e) => setAddress(e.target.value)} />
+        </div>
+
+        <div className="flex items-center justify-end gap-2.5 pt-3">
+          <button type="button" onClick={onClose} className="btn-secondary py-2 px-4 text-xs">Cancel</button>
+          <button type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? "Saving…" : "Save Changes"}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -556,83 +557,82 @@ function PromoteModal({ studentIds, classes, academicYears, onClose, onSuccess }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <h3 className="text-base font-bold text-slate-900">Promote / Repeat Students</h3>
-        <p className="text-xs text-slate-500">
-          Enrolls {studentIds.length} selected student(s) into a new academic session
-        </p>
+    <Modal
+      open
+      onClose={onClose}
+      title="Promote / Repeat Students"
+      subtitle={`Enrolls ${studentIds.length} selected student(s) into a new academic session`}
+      size="sm"
+    >
+      {error && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
-        {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div>
+          <label className="label">Target Academic Year *</label>
+          <CustomSelect
+            value={targetAcademicYearId}
+            onChange={setTargetAcademicYearId}
+            options={academicYears.map((y) => ({
+              value: y._id,
+              label: `${y.name}${y.isCurrent ? " (Current)" : ""}`,
+            }))}
+            ariaLabel="Target academic year"
+            className="w-full"
+          />
+        </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label">Target Academic Year *</label>
+            <label className="label">Target Class *</label>
             <CustomSelect
-              value={targetAcademicYearId}
-              onChange={setTargetAcademicYearId}
-              options={academicYears.map((y) => ({
-                value: y._id,
-                label: `${y.name}${y.isCurrent ? " (Current)" : ""}`,
+              value={targetClassId}
+              onChange={handleClassChange}
+              options={classes.map((c) => ({ value: c._id, label: c.name }))}
+              ariaLabel="Target class"
+              className="w-full"
+            />
+          </div>
+
+          <div>
+            <label className="label">Target Section *</label>
+            <CustomSelect
+              value={targetSectionId}
+              onChange={setTargetSectionId}
+              options={sections.map((s) => ({
+                value: s._id,
+                label: `Sec ${s.name}`,
               }))}
-              ariaLabel="Target academic year"
+              ariaLabel="Target section"
               className="w-full"
             />
           </div>
+        </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="label">Target Class *</label>
-              <CustomSelect
-                value={targetClassId}
-                onChange={handleClassChange}
-                options={classes.map((c) => ({ value: c._id, label: c.name }))}
-                ariaLabel="Target class"
-                className="w-full"
-              />
-            </div>
+        <div>
+          <label className="label">Outcome Status</label>
+          <CustomSelect
+            value={outcome}
+            onChange={setOutcome}
+            options={[
+              { value: "promoted", label: "Promoted (Advanced to next grade)" },
+              { value: "repeated", label: "Repeated (Same grade)" },
+            ]}
+            ariaLabel="Outcome status"
+            className="w-full"
+          />
+        </div>
 
-            <div>
-              <label className="label">Target Section *</label>
-              <CustomSelect
-                value={targetSectionId}
-                onChange={setTargetSectionId}
-                options={sections.map((s) => ({
-                  value: s._id,
-                  label: `Sec ${s.name}`,
-                }))}
-                ariaLabel="Target section"
-                className="w-full"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="label">Outcome Status</label>
-            <CustomSelect
-              value={outcome}
-              onChange={setOutcome}
-              options={[
-                { value: "promoted", label: "Promoted (Advanced to next grade)" },
-                { value: "repeated", label: "Repeated (Same grade)" },
-              ]}
-              ariaLabel="Outcome status"
-              className="w-full"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-2.5 pt-3">
-            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? "Promoting…" : "Confirm Promotion"}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex items-center justify-end gap-2.5 pt-3">
+          <button type="button" onClick={onClose} className="btn-secondary py-2 px-4 text-xs">Cancel</button>
+          <button type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? "Promoting…" : "Confirm Promotion"}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 

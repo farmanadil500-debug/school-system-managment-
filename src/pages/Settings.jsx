@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { apiFetch } from "../lib/api-client";
+import Modal from "../components/Modal";
 import Pagination, { usePagination } from "../components/Pagination";
 import { useToast } from "../components/Toast";
 import { useAuth } from "../lib/auth-context";
@@ -690,41 +691,38 @@ function CreateYearModal({ onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <h3 className="text-base font-bold text-slate-900">Add Academic Session</h3>
-        {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+    <Modal open onClose={onClose} title="Add Academic Session" size="sm">
+      {error && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div>
+          <label className="label">Session Name (e.g. 2026-2027)</label>
+          <input required className="input" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label">Session Name (e.g. 2026-2027)</label>
-            <input required className="input" value={name} onChange={(e) => setName(e.target.value)} />
+            <label className="label">Start Date</label>
+            <input type="date" required className="input" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="label">Start Date</label>
-              <input type="date" required className="input" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-            </div>
-            <div>
-              <label className="label">End Date</label>
-              <input type="date" required className="input" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-            </div>
+          <div>
+            <label className="label">End Date</label>
+            <input type="date" required className="input" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
           </div>
-          <div className="flex items-center gap-2 pt-2">
-            <input type="checkbox" id="current" checked={isCurrent} onChange={(e) => setIsCurrent(e.target.checked)} className="rounded" />
-            <label htmlFor="current" className="text-xs font-semibold text-slate-700">Set as Current Active Session</label>
-          </div>
-          <div className="flex items-center justify-end gap-2.5 pt-3">
-            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? "Saving…" : "Save Session"}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+        <div className="flex items-center gap-2 pt-2">
+          <input type="checkbox" id="current" checked={isCurrent} onChange={(e) => setIsCurrent(e.target.checked)} className="rounded" />
+          <label htmlFor="current" className="text-xs font-semibold text-slate-700 dark:text-slate-300">Set as Current Active Session</label>
+        </div>
+        <div className="flex items-center justify-end gap-2.5 pt-3">
+          <button type="button" onClick={onClose} className="btn-secondary py-2 px-4 text-xs">Cancel</button>
+          <button type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? "Saving…" : "Save Session"}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -753,31 +751,28 @@ function CreateClassModal({ onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-        <h3 className="text-base font-bold text-slate-900">Add Grade Level / Class</h3>
-        {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-          <div>
-            <label className="label">Class Name (e.g. Grade 1, Nursery, KG)</label>
-            <input required placeholder="Grade 1" className="input" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Order / Sequence Number</label>
-            <input type="number" min={1} required className="input" value={order} onChange={(e) => setOrder(e.target.value)} />
-          </div>
-          <div className="flex items-center justify-end gap-2.5 pt-3">
-            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? "Adding…" : "Add Class"}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Modal open onClose={onClose} title="Add Grade Level / Class" size="sm">
+      {error && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div>
+          <label className="label">Class Name (e.g. Grade 1, Nursery, KG)</label>
+          <input required placeholder="Grade 1" className="input" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div>
+          <label className="label">Order / Sequence Number</label>
+          <input type="number" min={1} required className="input" value={order} onChange={(e) => setOrder(e.target.value)} />
+        </div>
+        <div className="flex items-center justify-end gap-2.5 pt-3">
+          <button type="button" onClick={onClose} className="btn-secondary py-2 px-4 text-xs">Cancel</button>
+          <button type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? "Adding…" : "Add Class"}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -806,31 +801,28 @@ function CreateSectionModal({ classId, onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-        <h3 className="text-base font-bold text-slate-900">Add Section</h3>
-        {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-          <div>
-            <label className="label">Section Letter/Name (e.g. A, B, Rose)</label>
-            <input required placeholder="A" className="input" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Student Capacity</label>
-            <input type="number" min={1} max={200} required className="input" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
-          </div>
-          <div className="flex items-center justify-end gap-2.5 pt-3">
-            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? "Adding…" : "Add Section"}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Modal open onClose={onClose} title="Add Section" size="sm">
+      {error && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div>
+          <label className="label">Section Letter/Name (e.g. A, B, Rose)</label>
+          <input required placeholder="A" className="input" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div>
+          <label className="label">Student Capacity</label>
+          <input type="number" min={1} max={200} required className="input" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
+        </div>
+        <div className="flex items-center justify-end gap-2.5 pt-3">
+          <button type="button" onClick={onClose} className="btn-secondary py-2 px-4 text-xs">Cancel</button>
+          <button type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? "Adding…" : "Add Section"}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -859,30 +851,27 @@ function CreateSubjectModal({ onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-        <h3 className="text-base font-bold text-slate-900">Add Subject</h3>
-        {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-          <div>
-            <label className="label">Subject Name (e.g. Mathematics)</label>
-            <input required placeholder="Mathematics" className="input" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Subject Code (e.g. MATH)</label>
-            <input required placeholder="MATH" className="input font-mono" value={code} onChange={(e) => setCode(e.target.value)} />
-          </div>
-          <div className="flex items-center justify-end gap-2.5 pt-3">
-            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? "Adding…" : "Add Subject"}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Modal open onClose={onClose} title="Add Subject" size="sm">
+      {error && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div>
+          <label className="label">Subject Name (e.g. Mathematics)</label>
+          <input required placeholder="Mathematics" className="input" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div>
+          <label className="label">Subject Code (e.g. MATH)</label>
+          <input required placeholder="MATH" className="input font-mono" value={code} onChange={(e) => setCode(e.target.value)} />
+        </div>
+        <div className="flex items-center justify-end gap-2.5 pt-3">
+          <button type="button" onClick={onClose} className="btn-secondary py-2 px-4 text-xs">Cancel</button>
+          <button type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? "Adding…" : "Add Subject"}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }

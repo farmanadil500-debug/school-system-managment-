@@ -536,7 +536,7 @@ export default function Notices() {
 
               <button
                 onClick={() => setViewNotice(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                className="btn-secondary py-2 px-4 text-xs"
               >
                 Close
               </button>
@@ -668,7 +668,7 @@ export default function Notices() {
             <button
               type="button"
               onClick={() => setIsCreateOpen(false)}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              className="btn-secondary py-2 px-4 text-xs"
             >
               Cancel
             </button>
@@ -776,7 +776,7 @@ export default function Notices() {
           <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
             <button
               onClick={() => setIsFeeReminderOpen(false)}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              className="btn-secondary py-2 px-4 text-xs"
             >
               Close
             </button>

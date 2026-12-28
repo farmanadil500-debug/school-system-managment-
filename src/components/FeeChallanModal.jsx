@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Printer,
   X,
@@ -260,6 +260,13 @@ function ChallanSlip({
 export default function FeeChallanModal({ open, onClose, challan }) {
   const [viewMode, setViewMode] = useState("3copy"); // "3copy" | "single"
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => e.key === "Escape" && onClose?.();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open || !challan) return null;
 
   // Format Dates
@@ -299,6 +306,7 @@ export default function FeeChallanModal({ open, onClose, challan }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 print:static print:block print:p-0">
       {/* Dark backdrop */}
       <div
+        data-modal-backdrop="true"
         className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm transition-opacity no-print"
         onClick={onClose}
       />

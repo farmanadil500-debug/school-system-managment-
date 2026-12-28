@@ -28,6 +28,7 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
       {/* Smooth fading backdrop */}
       <div
+        data-modal-backdrop="true"
         className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity duration-300 animate-fade-in"
         onClick={onClose}
       />
