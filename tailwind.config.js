@@ -47,6 +47,14 @@ export default {
           "0%": { opacity: "0", transform: "translateY(8px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
+        "tab-next": {
+          "0%": { opacity: "0", transform: "translateX(16px)" },
+          "100%": { opacity: "1", transform: "translateX(0)" },
+        },
+        "tab-prev": {
+          "0%": { opacity: "0", transform: "translateX(-16px)" },
+          "100%": { opacity: "1", transform: "translateX(0)" },
+        },
       },
       animation: {
         "fade-in": "fade-in 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
@@ -54,6 +62,8 @@ export default {
         "slide-in": "slide-in 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
         "toast-in": "toast-in 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
         "page-in": "page-in 0.26s cubic-bezier(0.22, 1, 0.36, 1)",
+        "tab-next": "tab-next 0.26s cubic-bezier(0.22, 1, 0.36, 1)",
+        "tab-prev": "tab-prev 0.26s cubic-bezier(0.22, 1, 0.36, 1)",
       },
     },
   },

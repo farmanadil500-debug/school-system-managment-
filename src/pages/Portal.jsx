@@ -19,6 +19,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import Modal from "../components/Modal";
+import CustomSelect from "../components/CustomSelect";
+import Pagination, { usePagination } from "../components/Pagination";
 import { EmptyState } from "../components/ui";
 import { useAuth } from "../lib/auth-context";
 import { ROLES } from "../lib/permissions";
@@ -100,6 +102,10 @@ export default function Portal() {
   const activeChild = useMemo(() => {
     return children.find((c) => c._id === activeChildId) || children[0] || null;
   }, [children, activeChildId]);
+
+  const attPagination = usePagination(attendanceData?.records || [], 10);
+  const feesPagination = usePagination(feesData?.vouchers || [], 10);
+  const ttPagination = usePagination(timetableData?.schedule?.[selectedDay] || [], 10);
 
   // Load active tab data when active child or tab changes (SWR cached)
   useEffect(() => {
@@ -608,8 +614,8 @@ export default function Portal() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {attendanceData?.records?.length > 0 ? (
-                        attendanceData.records.map((r, i) => (
+                      {attPagination.paginatedItems.length > 0 ? (
+                        attPagination.paginatedItems.map((r, i) => (
                           <tr key={i} className="hover:bg-slate-50/50">
                             <td className="px-4 py-3 font-semibold text-slate-800">
                               {new Date(r.date).toLocaleDateString("en-GB", {
@@ -647,6 +653,15 @@ export default function Portal() {
                     </tbody>
                   </table>
                 </div>
+                <Pagination
+                  currentPage={attPagination.currentPage}
+                  totalPages={attPagination.totalPages}
+                  totalItems={attPagination.totalItems}
+                  pageSize={attPagination.pageSize}
+                  onPageChange={attPagination.setCurrentPage}
+                  onPageSizeChange={attPagination.setPageSize}
+                  itemLabel="days"
+                />
               </div>
             </>
           )}
@@ -705,8 +720,8 @@ export default function Portal() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {feesData?.vouchers?.length > 0 ? (
-                    feesData.vouchers.map((v) => (
+                  {feesPagination.paginatedItems.length > 0 ? (
+                    feesPagination.paginatedItems.map((v) => (
                       <tr key={v._id} className="hover:bg-slate-50/50">
                         <td className="px-4 py-3 font-mono font-bold text-slate-800">{v.voucherNo}</td>
                         <td className="px-4 py-3 font-semibold text-slate-700">{v.period}</td>
@@ -755,6 +770,15 @@ export default function Portal() {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={feesPagination.currentPage}
+              totalPages={feesPagination.totalPages}
+              totalItems={feesPagination.totalItems}
+              pageSize={feesPagination.pageSize}
+              onPageChange={feesPagination.setCurrentPage}
+              onPageSizeChange={feesPagination.setPageSize}
+              itemLabel="vouchers"
+            />
           </div>
         </div>
       )}
@@ -818,8 +842,8 @@ export default function Portal() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {timetableData?.schedule?.[selectedDay]?.length > 0 ? (
-                      timetableData.schedule[selectedDay].map((slot, i) => (
+                    {ttPagination.paginatedItems.length > 0 ? (
+                      ttPagination.paginatedItems.map((slot, i) => (
                         <tr key={i} className="hover:bg-slate-50/50">
                           <td className="px-4 py-3 font-bold text-brand-700">Period {slot.period}</td>
                           <td className="px-4 py-3 font-mono font-semibold text-slate-600">
@@ -842,6 +866,15 @@ export default function Portal() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={ttPagination.currentPage}
+                totalPages={ttPagination.totalPages}
+                totalItems={ttPagination.totalItems}
+                pageSize={ttPagination.pageSize}
+                onPageChange={ttPagination.setCurrentPage}
+                onPageSizeChange={ttPagination.setPageSize}
+                itemLabel="periods"
+              />
             </div>
           )}
         </div>
@@ -860,17 +893,17 @@ export default function Portal() {
 
             {examsData.length > 0 && (
               <div className="flex items-center gap-3">
-                <select
+                <CustomSelect
                   value={selectedExamId || ""}
-                  onChange={(e) => setSelectedExamId(e.target.value)}
-                  className="input-field text-xs py-1.5"
-                >
-                  {examsData.map((e) => (
-                    <option key={e.exam?._id} value={e.exam?._id}>
-                      {e.exam?.name} ({e.exam?.termName})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedExamId}
+                  options={examsData.map((e) => ({
+                    value: e.exam?._id,
+                    label: `${e.exam?.name} (${e.exam?.termName})`,
+                  }))}
+                  size="sm"
+                  ariaLabel="Select exam report card"
+                  className="w-56"
+                />
 
                 <button
                   type="button"

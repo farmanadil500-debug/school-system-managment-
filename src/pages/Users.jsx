@@ -28,6 +28,8 @@ import {
 import { ROLES, ROLE_LABELS, ROLE_PERMISSIONS, getRoleLabel } from "../lib/permissions";
 import { useAuth } from "../lib/auth-context";
 import { useToast } from "../components/Toast";
+import CustomSelect from "../components/CustomSelect";
+import Pagination, { usePagination } from "../components/Pagination";
 import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
 
 const BASE_ROLE_TEMPLATES = [
@@ -65,6 +67,7 @@ export default function UsersPage() {
     () => initialRolesData?.permissionCatalog || []
   );
   const [rolesLoading, setRolesLoading] = useState(() => initialRolesData === undefined);
+  const usersPagination = usePagination(users, 10);
 
   // Modals
   const [createUserOpen, setCreateUserOpen] = useState(false);
@@ -280,21 +283,21 @@ export default function UsersPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="relative">
-                <Filter className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <select
-                  value={roleFilter}
-                  onChange={(e) => setRoleFilter(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-8 text-xs font-semibold text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-                >
-                  <option value="">All Roles</option>
-                  {assignableRoles.map((r) => (
-                    <option key={r.key} value={r.key}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <CustomSelect
+                value={roleFilter}
+                onChange={setRoleFilter}
+                icon={Filter}
+                size="sm"
+                options={[
+                  { value: "", label: "All Roles" },
+                  ...assignableRoles.map((r) => ({
+                    value: r.key,
+                    label: r.label,
+                  })),
+                ]}
+                ariaLabel="Filter users by role"
+                className="w-48"
+              />
 
               <button
                 type="button"
@@ -346,7 +349,7 @@ export default function UsersPage() {
                     </td>
                   </tr>
                 ) : (
-                  users.map((u) => (
+                  usersPagination.paginatedItems.map((u) => (
                     <tr
                       key={u._id}
                       className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition"
@@ -400,6 +403,15 @@ export default function UsersPage() {
                 )}
               </tbody>
             </table>
+            <Pagination
+              currentPage={usersPagination.currentPage}
+              totalPages={usersPagination.totalPages}
+              totalItems={usersPagination.totalItems}
+              pageSize={usersPagination.pageSize}
+              onPageChange={usersPagination.setCurrentPage}
+              onPageSizeChange={usersPagination.setPageSize}
+              itemLabel="users"
+            />
           </div>
         </div>
       )}
@@ -737,18 +749,16 @@ function CreateUserModal({ assignableRoles, onClose, onOpenRoleBuilder, onSucces
                 + Add Custom Role
               </button>
             </div>
-            <select
+            <CustomSelect
               value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-            >
-              {assignableRoles.map((r) => (
-                <option key={r.key} value={r.key}>
-                  {r.label}
-                  {r.isCustom ? " (Custom)" : ""}
-                </option>
-              ))}
-            </select>
+              onChange={setRole}
+              options={assignableRoles.map((r) => ({
+                value: r.key,
+                label: `${r.label}${r.isCustom ? " (Custom)" : ""}`,
+              }))}
+              ariaLabel="Select portal role"
+              className="mt-1 w-full"
+            />
           </div>
 
           <div className="flex items-center justify-end gap-2.5 pt-4">
@@ -809,32 +819,32 @@ function EditUserRoleModal({ user, assignableRoles, customRoles, currentUserRole
         <form onSubmit={handleSave} className="mt-4 space-y-3.5">
           <div>
             <label className="block text-xs font-semibold text-slate-700">Assigned Role</label>
-            <select
+            <CustomSelect
               value={role}
               disabled={user.role === ROLES.SUPER_ADMIN && currentUserRole !== ROLES.SUPER_ADMIN}
-              onChange={(e) => setRole(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-            >
-              {assignableRoles.map((r) => (
-                <option key={r.key} value={r.key}>
-                  {r.label}
-                  {r.isCustom ? " (Custom)" : ""}
-                </option>
-              ))}
-            </select>
+              onChange={setRole}
+              options={assignableRoles.map((r) => ({
+                value: r.key,
+                label: `${r.label}${r.isCustom ? " (Custom)" : ""}`,
+              }))}
+              ariaLabel="Assign portal role"
+              className="mt-1 w-full"
+            />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700">Account Status</label>
-            <select
+            <CustomSelect
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-            >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-              <option value="locked">Locked</option>
-            </select>
+              onChange={setStatus}
+              options={[
+                { value: "active", label: "Active", dotClass: "bg-emerald-500" },
+                { value: "inactive", label: "Inactive", dotClass: "bg-slate-400" },
+                { value: "locked", label: "Locked", dotClass: "bg-rose-500" },
+              ]}
+              ariaLabel="Select account status"
+              className="mt-1 w-full"
+            />
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-2">
@@ -935,17 +945,16 @@ function RoleTypeModal({ mode, initialRole, permissionCatalog, onClose, onSucces
               <label className="block text-xs font-semibold text-slate-700">
                 Access Level Template *
               </label>
-              <select
+              <CustomSelect
                 value={baseRole}
-                onChange={(e) => handleTemplateChange(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-              >
-                {BASE_ROLE_TEMPLATES.map((tpl) => (
-                  <option key={tpl.value} value={tpl.value}>
-                    {tpl.label}
-                  </option>
-                ))}
-              </select>
+                onChange={handleTemplateChange}
+                options={BASE_ROLE_TEMPLATES.map((tpl) => ({
+                  value: tpl.value,
+                  label: tpl.label,
+                }))}
+                ariaLabel="Select access level template"
+                className="mt-1 w-full"
+              />
             </div>
           </div>
 

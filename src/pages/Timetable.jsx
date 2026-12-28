@@ -16,6 +16,7 @@ import {
   Filter,
 } from "lucide-react";
 import Modal from "../components/Modal";
+import CustomSelect from "../components/CustomSelect";
 import { useToast } from "../components/Toast";
 import { EmptyState, SectionHeader } from "../components/ui";
 import { useAuth } from "../lib/auth-context";
@@ -28,6 +29,9 @@ import {
   deleteTimetableSlotAPI,
 } from "../lib/timetable-api";
 import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
+import { useSlidingIndicator, useDirectionalTabs } from "../lib/use-sliding-indicator";
+
+const TIMETABLE_TAB_ORDER = ["section", "teacher"];
 
 const DAYS = [
   { key: "monday", label: "Monday" },
@@ -57,7 +61,15 @@ export default function Timetable() {
   const isTeacher = user?.role === ROLES.TEACHER;
 
   // Tabs: "section" | "teacher"
-  const [activeTab, setActiveTab] = useState("section");
+  const { activeTab, setActiveTab, tabAnimClass } = useDirectionalTabs(
+    TIMETABLE_TAB_ORDER,
+    "section"
+  );
+  const {
+    containerRef: tabsContainerRef,
+    setItemRef: setTabRef,
+    indicatorStyle,
+  } = useSlidingIndicator(activeTab, { scrollOnActive: false });
 
   // Filter State (SWR initialized)
   const cachedTtMeta = getCachedData("timetable:meta");
@@ -466,31 +478,48 @@ export default function Timetable() {
       {/* Tabs and Filters Panel */}
       <div className="card p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
-          {/* Tabs */}
-          <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-            <button
-              onClick={() => setActiveTab("section")}
-              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
-                activeTab === "section"
-                  ? "bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-brand-300"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-              }`}
-            >
-              <Users className="h-4 w-4" />
-              <span>Section Timetable</span>
-            </button>
+          {/* Tabs with smooth horizontal sliding indicator */}
+          <div
+            ref={tabsContainerRef}
+            role="tablist"
+            aria-label="Timetable view mode"
+            className="relative inline-flex w-full sm:w-auto items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+          >
+            <div
+              aria-hidden="true"
+              style={{
+                transform: `translate3d(${indicatorStyle.left}px, 0, 0)`,
+                width: `${indicatorStyle.width}px`,
+                opacity: indicatorStyle.ready ? 1 : 0,
+              }}
+              className="pointer-events-none absolute bottom-1 left-0 top-1 z-0 rounded-lg bg-white shadow-sm transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform dark:bg-slate-900"
+            />
 
-            <button
-              onClick={() => setActiveTab("teacher")}
-              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
-                activeTab === "teacher"
-                  ? "bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-brand-300"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-              }`}
-            >
-              <GraduationCap className="h-4 w-4" />
-              <span>Teacher Timetable</span>
-            </button>
+            {[
+              { id: "section", label: "Section Timetable", icon: Users },
+              { id: "teacher", label: "Teacher Timetable", icon: GraduationCap },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  ref={setTabRef(tab.id)}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative z-10 flex flex-1 sm:flex-initial items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-semibold transition-colors duration-200 ${
+                    isActive
+                      ? "text-slate-900 dark:text-brand-300"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Quick Refresh */}
@@ -505,83 +534,81 @@ export default function Timetable() {
         </div>
 
         {/* Dynamic Filters depending on Tab */}
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
+        <div
+          key={activeTab}
+          className={`mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4 ${tabAnimClass}`}
+        >
           {activeTab === "section" ? (
             <>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Grade / Class</label>
-                <select
+                <CustomSelect
                   value={selectedClassId}
-                  onChange={(e) => setSelectedClassId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                >
-                  {classesList.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedClassId}
+                  options={classesList.map((c) => ({ value: c._id, label: c.name }))}
+                  size="sm"
+                  ariaLabel="Select class"
+                  className="w-full"
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Class Section</label>
-                <select
+                <CustomSelect
                   value={selectedSectionId}
-                  onChange={(e) => setSelectedSectionId(e.target.value)}
+                  onChange={setSelectedSectionId}
+                  options={
+                    filteredSections.length === 0
+                      ? [{ value: "", label: "No Sections Available", disabled: true }]
+                      : filteredSections.map((s) => ({
+                          value: s._id,
+                          label: `Section ${s.name}`,
+                        }))
+                  }
                   disabled={filteredSections.length === 0}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                >
-                  {filteredSections.length === 0 ? (
-                    <option value="">No Sections Available</option>
-                  ) : (
-                    filteredSections.map((s) => (
-                      <option key={s._id} value={s._id}>
-                        Section {s.name}
-                      </option>
-                    ))
-                  )}
-                </select>
+                  size="sm"
+                  ariaLabel="Select section"
+                  className="w-full"
+                />
               </div>
             </>
           ) : (
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Faculty Member</label>
-              <select
+              <CustomSelect
                 value={isTeacher && user?.staffId ? user.staffId : selectedStaffId}
-                onChange={(e) => setSelectedStaffId(e.target.value)}
+                onChange={setSelectedStaffId}
+                options={teachersList.map((t) => ({
+                  value: t._id,
+                  label: `${t.name} (${t.employeeNo || "Staff"})`,
+                }))}
                 disabled={isTeacher}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-900"
-              >
-                {teachersList.map((t) => (
-                  <option key={t._id} value={t._id}>
-                    {t.name} ({t.employeeNo || "Staff"})
-                  </option>
-                ))}
-              </select>
+                size="sm"
+                ariaLabel="Select faculty member"
+                className="w-full"
+              />
             </div>
           )}
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Day of Week</label>
-            <div className="relative">
-              <select
-                value={selectedDay}
-                onChange={(e) => setSelectedDay(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-              >
-                <option value="all">All Days (Weekly View)</option>
-                {DAYS.map((d) => (
-                  <option key={d.key} value={d.key}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <CustomSelect
+              value={selectedDay}
+              onChange={setSelectedDay}
+              options={[
+                { value: "all", label: "All Days (Weekly View)" },
+                ...DAYS.map((d) => ({ value: d.key, label: d.label })),
+              ]}
+              size="sm"
+              ariaLabel="Filter by day of week"
+              className="w-full"
+            />
           </div>
         </div>
       </div>
 
       {/* Main Timetable Matrix View */}
+      <div key={`matrix-${activeTab}`} className={tabAnimClass}>
       {isLoadingSlots ? (
         <div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8">
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
@@ -753,6 +780,7 @@ export default function Timetable() {
           })}
         </div>
       )}
+      </div>
 
       {/* MODAL 1: Add Lesson Period */}
       <Modal
@@ -765,32 +793,29 @@ export default function Timetable() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Day of Week</label>
-              <select
+              <CustomSelect
                 value={newSlot.day}
-                onChange={(e) => setNewSlot((prev) => ({ ...prev, day: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none"
-              >
-                {DAYS.map((d) => (
-                  <option key={d.key} value={d.key}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setNewSlot((prev) => ({ ...prev, day: val }))}
+                options={DAYS.map((d) => ({ value: d.key, label: d.label }))}
+                size="sm"
+                ariaLabel="Select day of week"
+                className="w-full"
+              />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Period Number</label>
-              <select
+              <CustomSelect
                 value={newSlot.period}
-                onChange={(e) => handlePeriodChange(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none"
-              >
-                {PERIOD_PRESETS.map((p) => (
-                  <option key={p.period} value={p.period}>
-                    Period {p.period} ({p.startTime} - {p.endTime})
-                  </option>
-                ))}
-              </select>
+                onChange={handlePeriodChange}
+                options={PERIOD_PRESETS.map((p) => ({
+                  value: p.period,
+                  label: `Period ${p.period} (${p.startTime} - ${p.endTime})`,
+                }))}
+                size="sm"
+                ariaLabel="Select period number"
+                className="w-full"
+              />
             </div>
           </div>
 
@@ -824,36 +849,40 @@ export default function Timetable() {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Subject</label>
-            <select
+            <CustomSelect
               value={newSlot.subjectId}
-              onChange={(e) => setNewSlot((prev) => ({ ...prev, subjectId: e.target.value }))}
-              required
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none"
-            >
-              <option value="">Select subject…</option>
-              {subjectsList.map((s) => (
-                <option key={s._id} value={s._id}>
-                  {s.name} ({s.code})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setNewSlot((prev) => ({ ...prev, subjectId: val }))}
+              options={[
+                { value: "", label: "Select subject…", disabled: true },
+                ...subjectsList.map((s) => ({
+                  value: s._id,
+                  label: `${s.name} (${s.code})`,
+                })),
+              ]}
+              placeholder="Select subject…"
+              size="sm"
+              ariaLabel="Select subject"
+              className="w-full"
+            />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Assign Teacher</label>
-            <select
+            <CustomSelect
               value={newSlot.staffId}
-              onChange={(e) => setNewSlot((prev) => ({ ...prev, staffId: e.target.value }))}
-              required
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none"
-            >
-              <option value="">Select teacher…</option>
-              {teachersList.map((t) => (
-                <option key={t._id} value={t._id}>
-                  {t.name} ({t.employeeNo || "Staff"})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setNewSlot((prev) => ({ ...prev, staffId: val }))}
+              options={[
+                { value: "", label: "Select teacher…", disabled: true },
+                ...teachersList.map((t) => ({
+                  value: t._id,
+                  label: `${t.name} (${t.employeeNo || "Staff"})`,
+                })),
+              ]}
+              placeholder="Select teacher…"
+              size="sm"
+              ariaLabel="Select teacher"
+              className="w-full"
+            />
           </div>
 
           <div>

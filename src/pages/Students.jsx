@@ -16,6 +16,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 import Modal from "../components/Modal";
+import CustomSelect from "../components/CustomSelect";
+import Pagination, { usePagination } from "../components/Pagination";
 import { useToast } from "../components/Toast";
 import { Avatar, EmptyState, SectionHeader, StatusBadge } from "../components/ui";
 import { apiFetch } from "../lib/api-client";
@@ -56,6 +58,7 @@ export default function Students({ globalQuery, onOpenAdd, onView }) {
 
   // Edit modal
   const [editTarget, setEditTarget] = useState(null);
+  const studentsPagination = usePagination(students, 10);
 
   // Load Classes & Academic Years (SWR cached)
   useEffect(() => {
@@ -209,36 +212,37 @@ export default function Students({ globalQuery, onOpenAdd, onView }) {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Class Filter */}
-            <select
+            <CustomSelect
               value={selectedClassId}
-              onChange={(e) => {
-                setSelectedClassId(e.target.value);
+              onChange={(val) => {
+                setSelectedClassId(val);
                 setSelectedSectionId("All");
               }}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-            >
-              <option value="All">All Classes</option>
-              {classes.map((c) => (
-                <option key={c._id} value={c._id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "All", label: "All Classes" },
+                ...classes.map((c) => ({ value: c._id, label: c.name })),
+              ]}
+              size="sm"
+              ariaLabel="Filter by class"
+              className="w-40"
+            />
 
             {/* Section Filter */}
             {availableSections.length > 0 && (
-              <select
+              <CustomSelect
                 value={selectedSectionId}
-                onChange={(e) => setSelectedSectionId(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-              >
-                <option value="All">All Sections</option>
-                {availableSections.map((s) => (
-                  <option key={s._id} value={s._id}>
-                    Sec {s.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedSectionId}
+                options={[
+                  { value: "All", label: "All Sections" },
+                  ...availableSections.map((s) => ({
+                    value: s._id,
+                    label: `Sec ${s.name}`,
+                  })),
+                ]}
+                size="sm"
+                ariaLabel="Filter by section"
+                className="w-36"
+              />
             )}
 
             <button
@@ -293,7 +297,7 @@ export default function Students({ globalQuery, onOpenAdd, onView }) {
                 </td>
               </tr>
             ) : (
-              students.map((s) => (
+              studentsPagination.paginatedItems.map((s) => (
                 <tr key={s._id} className="hover:bg-slate-50/50 transition">
                   {canManage && (
                     <td className="px-4 py-3.5 text-center">
@@ -354,6 +358,15 @@ export default function Students({ globalQuery, onOpenAdd, onView }) {
             )}
           </tbody>
         </table>
+        <Pagination
+          currentPage={studentsPagination.currentPage}
+          totalPages={studentsPagination.totalPages}
+          totalItems={studentsPagination.totalItems}
+          pageSize={studentsPagination.pageSize}
+          onPageChange={studentsPagination.setCurrentPage}
+          onPageSizeChange={studentsPagination.setPageSize}
+          itemLabel="students"
+        />
       </div>
 
       {/* Edit Student Modal */}
@@ -447,21 +460,33 @@ function EditStudentModal({ student, onClose, onSuccess }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Gender</label>
-              <select className="input" value={gender} onChange={(e) => setGender(e.target.value)}>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-              </select>
+              <CustomSelect
+                value={gender}
+                onChange={setGender}
+                options={[
+                  { value: "male", label: "Male" },
+                  { value: "female", label: "Female" },
+                  { value: "other", label: "Other" },
+                ]}
+                ariaLabel="Student gender"
+                className="w-full"
+              />
             </div>
 
             <div>
               <label className="label">Status</label>
-              <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="graduated">Graduated</option>
-                <option value="withdrawn">Withdrawn</option>
-              </select>
+              <CustomSelect
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "active", label: "Active", dotClass: "bg-emerald-500" },
+                  { value: "inactive", label: "Inactive", dotClass: "bg-slate-400" },
+                  { value: "graduated", label: "Graduated", dotClass: "bg-brand-500" },
+                  { value: "withdrawn", label: "Withdrawn", dotClass: "bg-rose-500" },
+                ]}
+                ariaLabel="Student status"
+                className="w-full"
+              />
             </div>
           </div>
 
@@ -548,57 +573,57 @@ function PromoteModal({ studentIds, classes, academicYears, onClose, onSuccess }
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
           <div>
             <label className="label">Target Academic Year *</label>
-            <select
-              className="input"
+            <CustomSelect
               value={targetAcademicYearId}
-              onChange={(e) => setTargetAcademicYearId(e.target.value)}
-            >
-              {academicYears.map((y) => (
-                <option key={y._id} value={y._id}>
-                  {y.name} {y.isCurrent ? "(Current)" : ""}
-                </option>
-              ))}
-            </select>
+              onChange={setTargetAcademicYearId}
+              options={academicYears.map((y) => ({
+                value: y._id,
+                label: `${y.name}${y.isCurrent ? " (Current)" : ""}`,
+              }))}
+              ariaLabel="Target academic year"
+              className="w-full"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Target Class *</label>
-              <select
-                className="input"
+              <CustomSelect
                 value={targetClassId}
-                onChange={(e) => handleClassChange(e.target.value)}
-              >
-                {classes.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={handleClassChange}
+                options={classes.map((c) => ({ value: c._id, label: c.name }))}
+                ariaLabel="Target class"
+                className="w-full"
+              />
             </div>
 
             <div>
               <label className="label">Target Section *</label>
-              <select
-                className="input"
+              <CustomSelect
                 value={targetSectionId}
-                onChange={(e) => setTargetSectionId(e.target.value)}
-              >
-                {sections.map((s) => (
-                  <option key={s._id} value={s._id}>
-                    Sec {s.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setTargetSectionId}
+                options={sections.map((s) => ({
+                  value: s._id,
+                  label: `Sec ${s.name}`,
+                }))}
+                ariaLabel="Target section"
+                className="w-full"
+              />
             </div>
           </div>
 
           <div>
             <label className="label">Outcome Status</label>
-            <select className="input" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
-              <option value="promoted">Promoted (Advanced to next grade)</option>
-              <option value="repeated">Repeated (Same grade)</option>
-            </select>
+            <CustomSelect
+              value={outcome}
+              onChange={setOutcome}
+              options={[
+                { value: "promoted", label: "Promoted (Advanced to next grade)" },
+                { value: "repeated", label: "Repeated (Same grade)" },
+              ]}
+              ariaLabel="Outcome status"
+              className="w-full"
+            />
           </div>
 
           <div className="flex items-center justify-end gap-2.5 pt-3">

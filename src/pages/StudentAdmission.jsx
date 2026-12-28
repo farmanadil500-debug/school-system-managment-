@@ -16,6 +16,7 @@ import {
 import { apiFetch } from "../lib/api-client";
 import { admitStudentAPI } from "../lib/students-api";
 import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
+import CustomSelect from "../components/CustomSelect";
 import { useToast } from "../components/Toast";
 
 const CATEGORIES = [
@@ -442,31 +443,31 @@ export default function StudentAdmission({ onCancel, onSuccess, onGoToSettings }
 
                   <div>
                     <label className="label">Gender *</label>
-                    <select
-                      className="input"
+                    <CustomSelect
                       value={gender}
-                      onChange={(e) => setGender(e.target.value)}
-                    >
-                      <option value="male">Male</option>
-                      <option value="female">Female</option>
-                      <option value="other">Other</option>
-                    </select>
+                      onChange={setGender}
+                      options={[
+                        { value: "male", label: "Male" },
+                        { value: "female", label: "Female" },
+                        { value: "other", label: "Other" },
+                      ]}
+                      ariaLabel="Select gender"
+                      className="w-full"
+                    />
                   </div>
 
                   <div>
                     <label className="label">Blood Group</label>
-                    <select
-                      className="input"
+                    <CustomSelect
                       value={bloodGroup}
-                      onChange={(e) => setBloodGroup(e.target.value)}
-                    >
-                      <option value="">Not Known</option>
-                      {BLOOD_GROUPS.map((bg) => (
-                        <option key={bg} value={bg}>
-                          {bg}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setBloodGroup}
+                      options={[
+                        { value: "", label: "Not Known" },
+                        ...BLOOD_GROUPS.map((bg) => ({ value: bg, label: bg })),
+                      ]}
+                      ariaLabel="Select blood group"
+                      className="w-full"
+                    />
                   </div>
 
                   <div>
@@ -520,22 +521,20 @@ export default function StudentAdmission({ onCancel, onSuccess, onGoToSettings }
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label className="label">Academic Session</label>
-                      <select
-                        className="input"
+                      <CustomSelect
                         value={academicYearId}
-                        onChange={(e) => setAcademicYearId(e.target.value)}
-                      >
-                        {academicYears.length === 0 ? (
-                          <option value="">Active Default Session</option>
-                        ) : (
-                          academicYears.map((yr) => (
-                            <option key={yr._id} value={yr._id}>
-                              {yr.name}
-                              {yr.isCurrent ? " (Current)" : ""}
-                            </option>
-                          ))
-                        )}
-                      </select>
+                        onChange={setAcademicYearId}
+                        options={
+                          academicYears.length === 0
+                            ? [{ value: "", label: "Active Default Session" }]
+                            : academicYears.map((yr) => ({
+                                value: yr._id,
+                                label: `${yr.name}${yr.isCurrent ? " (Current)" : ""}`,
+                              }))
+                        }
+                        ariaLabel="Select academic session"
+                        className="w-full"
+                      />
                     </div>
 
                     <div>
@@ -552,38 +551,32 @@ export default function StudentAdmission({ onCancel, onSuccess, onGoToSettings }
 
                     <div>
                       <label className="label">Grade Level / Class *</label>
-                      <select
-                        required
-                        className="input"
+                      <CustomSelect
                         value={classId}
-                        onChange={(e) => handleClassChange(e.target.value)}
-                      >
-                        {classes.map((c) => (
-                          <option key={c._id} value={c._id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={handleClassChange}
+                        options={classes.map((c) => ({ value: c._id, label: c.name }))}
+                        ariaLabel="Select class"
+                        className="w-full"
+                      />
                     </div>
 
                     <div>
                       <label className="label">Section *</label>
-                      <select
-                        required
-                        className="input"
+                      <CustomSelect
                         value={sectionId}
-                        onChange={(e) => setSectionId(e.target.value)}
-                      >
-                        {sectionsForClass.length === 0 ? (
-                          <option value="">No sections available</option>
-                        ) : (
-                          sectionsForClass.map((s) => (
-                            <option key={s._id} value={s._id}>
-                              Section {s.name} ({s.capacity} max)
-                            </option>
-                          ))
-                        )}
-                      </select>
+                        onChange={setSectionId}
+                        options={
+                          sectionsForClass.length === 0
+                            ? [{ value: "", label: "No sections available", disabled: true }]
+                            : sectionsForClass.map((s) => ({
+                                value: s._id,
+                                label: `Section ${s.name} (${s.capacity} max)`,
+                              }))
+                        }
+                        disabled={sectionsForClass.length === 0}
+                        ariaLabel="Select section"
+                        className="w-full"
+                      />
                     </div>
                   </div>
                 )}
@@ -615,16 +608,18 @@ export default function StudentAdmission({ onCancel, onSuccess, onGoToSettings }
 
                   <div>
                     <label className="label">Relationship</label>
-                    <select
-                      className="input"
+                    <CustomSelect
                       value={guardianRelation}
-                      onChange={(e) => setGuardianRelation(e.target.value)}
-                    >
-                      <option value="father">Father</option>
-                      <option value="mother">Mother</option>
-                      <option value="guardian">Guardian</option>
-                      <option value="other">Other</option>
-                    </select>
+                      onChange={setGuardianRelation}
+                      options={[
+                        { value: "father", label: "Father" },
+                        { value: "mother", label: "Mother" },
+                        { value: "guardian", label: "Guardian" },
+                        { value: "other", label: "Other" },
+                      ]}
+                      ariaLabel="Select guardian relationship"
+                      className="w-full"
+                    />
                   </div>
 
                   <div>

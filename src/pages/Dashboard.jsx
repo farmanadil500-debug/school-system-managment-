@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import StatCard from "../components/StatCard";
 import FeeChallanModal from "../components/FeeChallanModal";
+import Pagination, { usePagination } from "../components/Pagination";
 import { formatPKR } from "../data/mock";
 import { useAuth } from "../lib/auth-context";
 import { ROLES } from "../lib/permissions";
@@ -401,7 +402,7 @@ export default function Dashboard({
     try {
       const promises = [fetchDashboardStatsAPI()];
       if (canViewFinance) {
-        promises.push(fetchVouchersAPI({ limit: 8 }));
+        promises.push(fetchVouchersAPI({ limit: 50 }));
       }
       const [statsRes, vouchersRes] = await Promise.allSettled(promises);
 
@@ -575,6 +576,8 @@ export default function Dashboard({
       return true;
     });
   }, [recentVouchers, voucherFilter, voucherSearch]);
+
+  const vouchersPagination = usePagination(filteredVouchers, 5);
 
   const openVoucherChallan = (vch) => {
     if (!vch) return;
@@ -935,7 +938,7 @@ export default function Dashboard({
                     </td>
                   </tr>
                 ) : (
-                  filteredVouchers.map((v) => (
+                  vouchersPagination.paginatedItems.map((v) => (
                     <tr key={v._id}>
                       <td>
                         <p className="font-semibold text-slate-900 dark:text-slate-100">
@@ -992,6 +995,16 @@ export default function Dashboard({
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={vouchersPagination.currentPage}
+            totalPages={vouchersPagination.totalPages}
+            totalItems={vouchersPagination.totalItems}
+            pageSize={vouchersPagination.pageSize}
+            onPageChange={vouchersPagination.setCurrentPage}
+            onPageSizeChange={vouchersPagination.setPageSize}
+            itemLabel="vouchers"
+            pageSizeOptions={[5, 10, 25, 50]}
+          />
         </div>
       )}
 

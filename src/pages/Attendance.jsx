@@ -22,6 +22,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useToast } from "../components/Toast";
+import CustomSelect from "../components/CustomSelect";
+import Pagination, { usePagination } from "../components/Pagination";
 import { Avatar, EmptyState, SectionHeader, StatusBadge } from "../components/ui";
 import { CLASSES, SECTIONS } from "../data/mock";
 import { apiFetch } from "../lib/api-client";
@@ -115,6 +117,24 @@ export default function Attendance({ students = [] }) {
     () => getCachedData("attendance:low") || []
   );
   const [lowAttendanceLoading, setLowAttendanceLoading] = useState(false);
+
+  // Pagination for Mark Roll-Call, History, and Low Attendance
+  const rosterPagination = usePagination(roster, 10);
+  const historyPagination = usePagination(historyList, 10);
+  const lowPagination = usePagination(lowAttendanceList, 10);
+
+  const classSelectOptions = useMemo(
+    () => classesList.map((c) => ({ value: c._id, label: c.name })),
+    [classesList]
+  );
+
+  const historyClassSelectOptions = useMemo(
+    () => [
+      { value: "All", label: "All Classes" },
+      ...classesList.map((c) => ({ value: c._id, label: c.name })),
+    ],
+    [classesList]
+  );
 
   // 1. Fetch Classes and Sections from Academic API
   useEffect(() => {
@@ -546,39 +566,37 @@ export default function Attendance({ students = [] }) {
                     <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
                       Class:
                     </label>
-                    <select
+                    <CustomSelect
                       value={selectedClassId}
-                      onChange={(e) => setSelectedClassId(e.target.value)}
-                      className="input w-auto text-sm font-semibold"
-                    >
-                      {classesList.map((c) => (
-                        <option key={c._id} value={c._id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setSelectedClassId}
+                      options={classSelectOptions}
+                      placeholder="Select class"
+                      size="sm"
+                      ariaLabel="Select class"
+                      className="w-40"
+                    />
                   </div>
 
                   <div className="flex items-center gap-2">
                     <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
                       Section:
                     </label>
-                    <select
+                    <CustomSelect
                       value={selectedSectionId}
-                      onChange={(e) => setSelectedSectionId(e.target.value)}
-                      className="input w-auto text-sm font-semibold"
+                      onChange={setSelectedSectionId}
+                      options={
+                        availableSections.length === 0
+                          ? [{ value: "", label: "No Sections", disabled: true }]
+                          : availableSections.map((s) => ({
+                              value: s._id,
+                              label: `Section ${s.name}`,
+                            }))
+                      }
                       disabled={availableSections.length === 0}
-                    >
-                      {availableSections.length === 0 ? (
-                        <option value="">No Sections</option>
-                      ) : (
-                        availableSections.map((s) => (
-                          <option key={s._id} value={s._id}>
-                            Section {s.name}
-                          </option>
-                        ))
-                      )}
-                    </select>
+                      size="sm"
+                      ariaLabel="Select section"
+                      className="w-36"
+                    />
                   </div>
 
                   <button
@@ -742,7 +760,7 @@ export default function Attendance({ students = [] }) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {roster.map((student) => {
+                    {rosterPagination.paginatedItems.map((student) => {
                       const currentStatus =
                         marks[student.studentId] || "Present";
                       const studentRemark = remarks[student.studentId] || "";
@@ -826,6 +844,15 @@ export default function Attendance({ students = [] }) {
                     })}
                   </tbody>
                 </table>
+                <Pagination
+                  currentPage={rosterPagination.currentPage}
+                  totalPages={rosterPagination.totalPages}
+                  totalItems={rosterPagination.totalItems}
+                  pageSize={rosterPagination.pageSize}
+                  onPageChange={rosterPagination.setCurrentPage}
+                  onPageSizeChange={rosterPagination.setPageSize}
+                  itemLabel="students"
+                />
               </div>
             )}
           </div>
@@ -844,18 +871,14 @@ export default function Attendance({ students = [] }) {
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Class:
                   </label>
-                  <select
+                  <CustomSelect
                     value={historyClassFilter}
-                    onChange={(e) => setHistoryClassFilter(e.target.value)}
-                    className="input w-auto text-sm"
-                  >
-                    <option value="All">All Classes</option>
-                    {classesList.map((c) => (
-                      <option key={c._id} value={c._id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setHistoryClassFilter}
+                    options={historyClassSelectOptions}
+                    size="sm"
+                    ariaLabel="Filter history by class"
+                    className="w-40"
+                  />
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -926,7 +949,7 @@ export default function Attendance({ students = [] }) {
               </p>
 
               <div className="grid grid-cols-1 gap-3">
-                {historyList.map((item, index) => (
+                {historyPagination.paginatedItems.map((item, index) => (
                   <div
                     key={index}
                     className="card group flex flex-col justify-between p-4 transition-all hover:border-brand-200 hover:shadow-cardhover sm:flex-row sm:items-center"
@@ -1009,6 +1032,17 @@ export default function Attendance({ students = [] }) {
                   </div>
                 ))}
               </div>
+              <div className="card overflow-hidden">
+                <Pagination
+                  currentPage={historyPagination.currentPage}
+                  totalPages={historyPagination.totalPages}
+                  totalItems={historyPagination.totalItems}
+                  pageSize={historyPagination.pageSize}
+                  onPageChange={historyPagination.setCurrentPage}
+                  onPageSizeChange={historyPagination.setPageSize}
+                  itemLabel="sessions"
+                />
+              </div>
             </div>
           )}
         </div>
@@ -1070,7 +1104,7 @@ export default function Attendance({ students = [] }) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {lowAttendanceList.map((st, i) => (
+                    {lowPagination.paginatedItems.map((st, i) => (
                       <tr key={i} className="hover:bg-slate-50/60">
                         <td className="px-5 py-4">
                           <p className="font-bold text-slate-900">{st.name}</p>
@@ -1106,6 +1140,15 @@ export default function Attendance({ students = [] }) {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={lowPagination.currentPage}
+                totalPages={lowPagination.totalPages}
+                totalItems={lowPagination.totalItems}
+                pageSize={lowPagination.pageSize}
+                onPageChange={lowPagination.setCurrentPage}
+                onPageSizeChange={lowPagination.setPageSize}
+                itemLabel="students"
+              />
             </div>
           )}
         </div>

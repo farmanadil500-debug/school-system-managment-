@@ -19,6 +19,7 @@ import {
   GraduationCap,
 } from "lucide-react";
 import Modal from "../components/Modal";
+import CustomSelect from "../components/CustomSelect";
 import { useToast } from "../components/Toast";
 import { EmptyState, SectionHeader } from "../components/ui";
 import { useAuth } from "../lib/auth-context";
@@ -338,47 +339,52 @@ export default function Notices() {
 
           {/* Role Filter */}
           <div>
-            <select
+            <CustomSelect
               value={selectedRole}
-              onChange={(e) => setSelectedRole(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none"
-            >
-              <option value="All">All Audience Roles</option>
-              <option value={ROLES.STUDENT}>Students</option>
-              <option value={ROLES.PARENT}>Parents</option>
-              <option value={ROLES.TEACHER}>Teachers</option>
-              <option value={ROLES.ACCOUNTANT}>Accountants</option>
-            </select>
+              onChange={setSelectedRole}
+              options={[
+                { value: "All", label: "All Audience Roles" },
+                { value: ROLES.STUDENT, label: "Students" },
+                { value: ROLES.PARENT, label: "Parents" },
+                { value: ROLES.TEACHER, label: "Teachers" },
+                { value: ROLES.ACCOUNTANT, label: "Accountants" },
+              ]}
+              size="sm"
+              ariaLabel="Filter notices by role"
+              className="w-full"
+            />
           </div>
 
           {/* Class Filter */}
           <div>
-            <select
+            <CustomSelect
               value={selectedClassId}
-              onChange={(e) => setSelectedClassId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none"
-            >
-              <option value="All">All Classes / School-wide</option>
-              {classesList.map((c) => (
-                <option key={c._id} value={c._id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedClassId}
+              options={[
+                { value: "All", label: "All Classes / School-wide" },
+                ...classesList.map((c) => ({ value: c._id, label: c.name })),
+              ]}
+              size="sm"
+              ariaLabel="Filter notices by class"
+              className="w-full"
+            />
           </div>
 
           {/* Status Filter (Admins only) */}
           {isAdmin ? (
             <div>
-              <select
+              <CustomSelect
                 value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none"
-              >
-                <option value="published">Published</option>
-                <option value="draft">Drafts</option>
-                <option value="archived">Archived</option>
-              </select>
+                onChange={setSelectedStatus}
+                options={[
+                  { value: "published", label: "Published", dotClass: "bg-emerald-500" },
+                  { value: "draft", label: "Drafts", dotClass: "bg-amber-500" },
+                  { value: "archived", label: "Archived", dotClass: "bg-slate-400" },
+                ]}
+                size="sm"
+                ariaLabel="Filter notices by status"
+                className="w-full"
+              />
             </div>
           ) : (
             <div className="flex items-center text-xs text-slate-500 px-2">

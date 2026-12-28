@@ -13,10 +13,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import { apiFetch } from "../lib/api-client";
+import Pagination, { usePagination } from "../components/Pagination";
 import { useToast } from "../components/Toast";
 import { useAuth } from "../lib/auth-context";
 import { can } from "../lib/permissions";
 import { getCachedData, setCachedData } from "../lib/data-cache";
+import { useSlidingIndicator, useDirectionalTabs } from "../lib/use-sliding-indicator";
+
+const SETTINGS_TAB_ORDER = ["profile", "years", "classes", "subjects"];
 
 export default function Settings() {
   const { push } = useToast();
@@ -24,7 +28,10 @@ export default function Settings() {
   const isAuthorized = can(user, "school:update");
 
   const cachedSettings = getCachedData("settings:all");
-  const [activeTab, setActiveTab] = useState("profile"); // profile | years | classes | subjects
+  const { activeTab, setActiveTab, tabAnimClass } = useDirectionalTabs(
+    SETTINGS_TAB_ORDER,
+    "profile"
+  );
   const [isLoading, setIsLoading] = useState(() => cachedSettings === undefined);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -59,6 +66,17 @@ export default function Settings() {
   // Subjects State
   const [subjects, setSubjects] = useState(() => cachedSettings?.subjects || []);
   const [createSubjectOpen, setCreateSubjectOpen] = useState(false);
+  const subjectsPagination = usePagination(subjects, 10);
+
+  const {
+    containerRef: tabsContainerRef,
+    setItemRef: setTabRef,
+    indicatorStyle,
+  } = useSlidingIndicator(activeTab, {
+    enabled: !isLoading,
+    scrollOnActive: true,
+    deps: [isLoading, years.length, classes.length, subjects.length],
+  });
 
   // Initial load (SWR: show cached immediately, refresh quietly in background)
   useEffect(() => {
@@ -195,60 +213,55 @@ export default function Settings() {
         )}
       </div>
 
-      {/* Tabs Navigation */}
-      <div className="flex border-b border-slate-200 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab("profile")}
-          className={`flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition ${
-            activeTab === "profile"
-              ? "border-brand-600 text-brand-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <School className="h-4 w-4" />
-          School Profile & Rules
-        </button>
+      {/* Tabs Navigation with Smooth Horizontal Sliding Underline */}
+      <div
+        ref={tabsContainerRef}
+        role="tablist"
+        aria-label="Settings sections"
+        className="relative flex overflow-x-auto scroll-smooth border-b border-slate-200 dark:border-slate-800"
+      >
+        <div
+          aria-hidden="true"
+          style={{
+            transform: `translate3d(${indicatorStyle.left}px, 0, 0)`,
+            width: `${indicatorStyle.width}px`,
+            opacity: indicatorStyle.ready ? 1 : 0,
+          }}
+          className="pointer-events-none absolute bottom-0 left-0 z-10 h-[2.5px] rounded-full bg-brand-600 transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform dark:bg-brand-400"
+        />
 
-        <button
-          onClick={() => setActiveTab("years")}
-          className={`flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition ${
-            activeTab === "years"
-              ? "border-brand-600 text-brand-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <Calendar className="h-4 w-4" />
-          Academic Sessions ({years.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab("classes")}
-          className={`flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition ${
-            activeTab === "classes"
-              ? "border-brand-600 text-brand-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <Layers className="h-4 w-4" />
-          Classes & Sections ({classes.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab("subjects")}
-          className={`flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition ${
-            activeTab === "subjects"
-              ? "border-brand-600 text-brand-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <BookOpen className="h-4 w-4" />
-          Subjects Catalog ({subjects.length})
-        </button>
+        {[
+          { id: "profile", label: "School Profile & Rules", icon: School },
+          { id: "years", label: `Academic Sessions (${years.length})`, icon: Calendar },
+          { id: "classes", label: `Classes & Sections (${classes.length})`, icon: Layers },
+          { id: "subjects", label: `Subjects Catalog (${subjects.length})`, icon: BookOpen },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              ref={setTabRef(tab.id)}
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative z-0 flex shrink-0 items-center gap-2 whitespace-nowrap px-5 py-3 text-sm font-semibold transition-colors duration-200 ${
+                isActive
+                  ? "text-brand-600 dark:text-brand-400"
+                  : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab 1: School Profile & Rules */}
       {activeTab === "profile" && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div key="tab-profile" className={`grid grid-cols-1 gap-6 lg:grid-cols-2 ${tabAnimClass}`}>
           {/* General Information */}
           <div className="card p-6 space-y-4">
             <h3 className="text-base font-bold text-slate-800">General Information</h3>
@@ -399,7 +412,7 @@ export default function Settings() {
 
       {/* Tab 2: Academic Years */}
       {activeTab === "years" && (
-        <div className="space-y-4">
+        <div key="tab-years" className={`space-y-4 ${tabAnimClass}`}>
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-600">
               Only one session can be marked as <span className="font-semibold text-brand-600">Current</span> at any time.
@@ -471,7 +484,7 @@ export default function Settings() {
 
       {/* Tab 3: Classes & Sections */}
       {activeTab === "classes" && (
-        <div className="space-y-4">
+        <div key="tab-classes" className={`space-y-4 ${tabAnimClass}`}>
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-600">
               Grade levels and sections configured for enrollments and attendance.
@@ -550,7 +563,7 @@ export default function Settings() {
 
       {/* Tab 4: Subjects Catalog */}
       {activeTab === "subjects" && (
-        <div className="space-y-4">
+        <div key="tab-subjects" className={`space-y-4 ${tabAnimClass}`}>
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-600">
               Curriculum subjects catalog used across teaching assignments and exam results.
@@ -579,7 +592,7 @@ export default function Settings() {
                     </td>
                   </tr>
                 ) : (
-                  subjects.map((sub) => (
+                  subjectsPagination.paginatedItems.map((sub) => (
                     <tr key={sub._id} className="hover:bg-slate-50/50">
                       <td className="px-5 py-3 font-semibold text-slate-800">{sub.name}</td>
                       <td className="px-5 py-3">
@@ -612,6 +625,15 @@ export default function Settings() {
                 )}
               </tbody>
             </table>
+            <Pagination
+              currentPage={subjectsPagination.currentPage}
+              totalPages={subjectsPagination.totalPages}
+              totalItems={subjectsPagination.totalItems}
+              pageSize={subjectsPagination.pageSize}
+              onPageChange={subjectsPagination.setCurrentPage}
+              onPageSizeChange={subjectsPagination.setPageSize}
+              itemLabel="subjects"
+            />
           </div>
 
           {createSubjectOpen && (

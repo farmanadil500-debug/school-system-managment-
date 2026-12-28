@@ -15,6 +15,8 @@ import {
   Award,
 } from "lucide-react";
 import { SectionHeader, EmptyState } from "../components/ui";
+import CustomSelect from "../components/CustomSelect";
+import Pagination, { usePagination } from "../components/Pagination";
 import { useToast } from "../components/Toast";
 import { useAuth } from "../lib/auth-context";
 import { ROLES } from "../lib/permissions";
@@ -121,6 +123,11 @@ export default function Reports() {
     () => (examId ? getCachedData(examReportKey) : null) || null
   );
   const [isLoadingExam, setIsLoadingExam] = useState(false);
+
+  // Pagination for all 3 report tables
+  const attPagination = usePagination(attendanceReport?.records || [], 10);
+  const feePagination = usePagination(feeReport?.records || [], 10);
+  const examPagination = usePagination(examReport?.records || [], 10);
 
   // 1. Load Reference Metadata
   useEffect(() => {
@@ -332,34 +339,35 @@ export default function Reports() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-5 items-end">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Grade / Class</label>
-                <select
+                <CustomSelect
                   value={attClassId}
-                  onChange={(e) => setAttClassId(e.target.value)}
-                  className="input text-xs py-2"
-                >
-                  <option value="All">All Grades</option>
-                  {classesList.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAttClassId}
+                  options={[
+                    { value: "All", label: "All Grades" },
+                    ...classesList.map((c) => ({ value: c._id, label: c.name })),
+                  ]}
+                  size="sm"
+                  ariaLabel="Select grade"
+                  className="w-full"
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Section</label>
-                <select
+                <CustomSelect
                   value={attSectionId}
-                  onChange={(e) => setAttSectionId(e.target.value)}
-                  className="input text-xs py-2"
-                >
-                  <option value="All">All Sections</option>
-                  {filteredAttSections.map((s) => (
-                    <option key={s._id} value={s._id}>
-                      Section {s.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAttSectionId}
+                  options={[
+                    { value: "All", label: "All Sections" },
+                    ...filteredAttSections.map((s) => ({
+                      value: s._id,
+                      label: `Section ${s.name}`,
+                    })),
+                  ]}
+                  size="sm"
+                  ariaLabel="Select section"
+                  className="w-full"
+                />
               </div>
 
               <div>
@@ -452,7 +460,7 @@ export default function Reports() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {attendanceReport?.records?.map((r) => (
+                    {attPagination.paginatedItems.map((r) => (
                       <tr key={r.studentId} className="hover:bg-slate-50/60 transition">
                         <td className="px-4 py-2.5 font-mono text-[11px] text-slate-600">{r.admissionNo}</td>
                         <td className="px-4 py-2.5 font-bold text-slate-900">{r.name}</td>
@@ -480,6 +488,15 @@ export default function Reports() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={attPagination.currentPage}
+                totalPages={attPagination.totalPages}
+                totalItems={attPagination.totalItems}
+                pageSize={attPagination.pageSize}
+                onPageChange={attPagination.setCurrentPage}
+                onPageSizeChange={attPagination.setPageSize}
+                itemLabel="students"
+              />
             </div>
           )}
         </div>
@@ -504,32 +521,34 @@ export default function Reports() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Class / Grade</label>
-                <select
+                <CustomSelect
                   value={feeClassId}
-                  onChange={(e) => setFeeClassId(e.target.value)}
-                  className="input text-xs py-2"
-                >
-                  <option value="All">All Grades</option>
-                  {classesList.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setFeeClassId}
+                  options={[
+                    { value: "All", label: "All Grades" },
+                    ...classesList.map((c) => ({ value: c._id, label: c.name })),
+                  ]}
+                  size="sm"
+                  ariaLabel="Filter fee report by class"
+                  className="w-full"
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Voucher Status</label>
-                <select
+                <CustomSelect
                   value={feeStatus}
-                  onChange={(e) => setFeeStatus(e.target.value)}
-                  className="input text-xs py-2"
-                >
-                  <option value="All">All Statuses</option>
-                  <option value="paid">Paid</option>
-                  <option value="partial">Partial</option>
-                  <option value="unpaid">Unpaid</option>
-                </select>
+                  onChange={setFeeStatus}
+                  options={[
+                    { value: "All", label: "All Statuses" },
+                    { value: "paid", label: "Paid", dotClass: "bg-emerald-500" },
+                    { value: "partial", label: "Partial", dotClass: "bg-amber-500" },
+                    { value: "unpaid", label: "Unpaid", dotClass: "bg-rose-500" },
+                  ]}
+                  size="sm"
+                  ariaLabel="Filter fee report by status"
+                  className="w-full"
+                />
               </div>
 
               <div>
@@ -606,7 +625,7 @@ export default function Reports() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {feeReport?.records?.map((v) => (
+                    {feePagination.paginatedItems.map((v) => (
                       <tr key={v.id} className="hover:bg-slate-50/60 transition">
                         <td className="px-4 py-2.5 font-mono text-[11px] text-slate-700">{v.voucherNo}</td>
                         <td className="px-4 py-2.5 text-slate-600">{v.period}</td>
@@ -634,6 +653,15 @@ export default function Reports() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={feePagination.currentPage}
+                totalPages={feePagination.totalPages}
+                totalItems={feePagination.totalItems}
+                pageSize={feePagination.pageSize}
+                onPageChange={feePagination.setCurrentPage}
+                onPageSizeChange={feePagination.setPageSize}
+                itemLabel="vouchers"
+              />
             </div>
           )}
         </div>
@@ -647,39 +675,41 @@ export default function Reports() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 items-end">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Exam Session</label>
-                <select
+                <CustomSelect
                   value={examId}
-                  onChange={(e) => setExamId(e.target.value)}
+                  onChange={setExamId}
                   disabled={examsList.length === 0}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 disabled:opacity-60"
-                >
-                  {examsList.length === 0 ? (
-                    <option value="">No Exam Sessions Found</option>
-                  ) : (
-                    examsList.map((ex) => (
-                      <option key={ex._id} value={ex._id}>
-                        {ex.name} ({ex.termName})
-                      </option>
-                    ))
-                  )}
-                </select>
+                  options={
+                    examsList.length === 0
+                      ? [{ value: "", label: "No Exam Sessions Found", disabled: true }]
+                      : examsList.map((ex) => ({
+                          value: ex._id,
+                          label: `${ex.name} (${ex.termName})`,
+                        }))
+                  }
+                  size="sm"
+                  ariaLabel="Select exam session"
+                  className="w-full"
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Section</label>
-                <select
+                <CustomSelect
                   value={examSectionId}
-                  onChange={(e) => setExamSectionId(e.target.value)}
+                  onChange={setExamSectionId}
                   disabled={examsList.length === 0}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 disabled:opacity-60"
-                >
-                  <option value="All">All Sections</option>
-                  {sectionsList.map((s) => (
-                    <option key={s._id} value={s._id}>
-                      Section {s.name}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "All", label: "All Sections" },
+                    ...sectionsList.map((s) => ({
+                      value: s._id,
+                      label: `Section ${s.name}`,
+                    })),
+                  ]}
+                  size="sm"
+                  ariaLabel="Select section"
+                  className="w-full"
+                />
               </div>
 
               <div>
@@ -780,7 +810,7 @@ export default function Reports() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {examReport?.records?.map((s) => (
+                    {examPagination.paginatedItems.map((s) => (
                       <tr key={s.studentId} className="hover:bg-slate-50/60 transition dark:hover:bg-slate-800/50">
                         <td className="px-4 py-2.5 font-bold text-slate-800 dark:text-slate-200">
                           {s.position === 1 ? (
@@ -822,6 +852,15 @@ export default function Reports() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={examPagination.currentPage}
+                totalPages={examPagination.totalPages}
+                totalItems={examPagination.totalItems}
+                pageSize={examPagination.pageSize}
+                onPageChange={examPagination.setCurrentPage}
+                onPageSizeChange={examPagination.setPageSize}
+                itemLabel="students"
+              />
             </div>
           )}
         </div>

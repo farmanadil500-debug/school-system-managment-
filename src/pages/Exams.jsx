@@ -7,49 +7,124 @@ import {
   Plus,
   Lock,
   Unlock,
-  CheckCircle2,
   Calendar,
-  AlertCircle,
-  Eye,
   RefreshCw,
   Loader2,
   Save,
-  FileCheck,
   Send,
   BookOpen,
+  Search,
+  Pencil,
+  Trash2,
+  Check,
+  User,
 } from "lucide-react";
 import Modal from "../components/Modal";
+import CustomSelect from "../components/CustomSelect";
+import Pagination, { usePagination } from "../components/Pagination";
 import { useToast } from "../components/Toast";
-import { Avatar, EmptyState, SectionHeader, StatusBadge } from "../components/ui";
-import { CLASSES, EXAM_TERMS, SUBJECTS, getGradeFromPct, gradeColor } from "../data/mock";
+import { EmptyState } from "../components/ui";
+import { SUBJECTS, gradeColor } from "../data/mock";
 import { apiFetch } from "../lib/api-client";
 import {
   fetchExamsAPI,
   createExamAPI,
   updateExamAPI,
-  addExamSubjectAPI,
   enterMarksAPI,
   fetchSectionMarksAPI,
   fetchStudentReportCardAPI,
 } from "../lib/exams-api";
 import { useAuth } from "../lib/auth-context";
-import { can, ROLES } from "../lib/permissions";
-import { getCachedData, setCachedData, invalidateCachePrefix } from "../lib/data-cache";
+import { ROLES } from "../lib/permissions";
+import { getCachedData, setCachedData } from "../lib/data-cache";
 
-const STATUS_COLORS = {
-  draft: "bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
-  scheduled: "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-800",
-  marking: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800",
-  locked: "bg-purple-50 text-purple-700 ring-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:ring-purple-800",
-  published: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800",
+const STATUS_STYLE_MAP = {
+  draft: {
+    label: "Draft",
+    badge: "bg-slate-100 text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
+    dot: "bg-slate-400",
+  },
+  scheduled: {
+    label: "Scheduled",
+    badge: "bg-blue-50 text-blue-700 ring-1 ring-blue-200/80 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-800",
+    dot: "bg-blue-500",
+  },
+  marking: {
+    label: "Grading in Progress",
+    badge: "bg-amber-50 text-amber-800 ring-1 ring-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800",
+    dot: "bg-amber-500",
+  },
+  locked: {
+    label: "Locked",
+    badge: "bg-purple-50 text-purple-700 ring-1 ring-purple-200/80 dark:bg-purple-950/60 dark:text-purple-300 dark:ring-purple-800",
+    dot: "bg-purple-500",
+  },
+  published: {
+    label: "Published",
+    badge: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800",
+    dot: "bg-emerald-500",
+  },
 };
+
+function computeDetailedGrade(pct) {
+  if (pct >= 90) return "A+";
+  if (pct >= 80) return "A";
+  if (pct >= 70) return "B+";
+  if (pct >= 60) return "B";
+  if (pct >= 50) return "C";
+  if (pct >= 40) return "D";
+  return "F";
+}
+
+function getGradeBadgeClass(grade) {
+  switch (grade) {
+    case "A+":
+      return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800";
+    case "A":
+      return "bg-emerald-50/70 text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-800";
+    case "B+":
+    case "B":
+      return "bg-sky-50 text-sky-700 ring-1 ring-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800";
+    case "C":
+      return "bg-amber-50 text-amber-700 ring-1 ring-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800";
+    case "D":
+      return "bg-orange-50 text-orange-700 ring-1 ring-orange-200/80 dark:bg-orange-950/60 dark:text-orange-300 dark:ring-orange-800";
+    case "ABS":
+      return "bg-slate-100 text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700";
+    default:
+      return "bg-rose-50 text-rose-700 ring-1 ring-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800";
+  }
+}
+
+function splitTotalIntoWrittenOral(totalScore, totalMax = 100) {
+  const writtenMax = Math.round(totalMax * 0.8);
+  const oralMax = Math.max(0, totalMax - writtenMax);
+  const clampedTotal = Math.max(0, Math.min(totalMax, Number(totalScore) || 0));
+  const written = Math.min(writtenMax, Math.round(clampedTotal * 0.8));
+  const oral = Math.min(oralMax, clampedTotal - written);
+  const remainder = clampedTotal - (written + oral);
+  return {
+    writtenMarks: Math.min(writtenMax, written + Math.max(0, remainder)),
+    oralMarks: oral,
+    writtenMax,
+    oralMax,
+  };
+}
+
+function formatRollNo(rollNo, fallbackIdx) {
+  if (rollNo !== undefined && rollNo !== null && String(rollNo).trim() !== "") {
+    const str = String(rollNo);
+    return str.length === 1 ? str.padStart(2, "0") : str;
+  }
+  return String(fallbackIdx + 1).padStart(2, "0");
+}
 
 export default function Exams({ students = [] }) {
   const { push } = useToast();
   const { user } = useAuth();
   const isAdmin = user?.role === ROLES.SUPER_ADMIN || user?.role === ROLES.ADMIN;
 
-  // Tabs: "marks_entry" | "report_cards" | "exams_list"
+  // Views: "marks_entry" | "report_cards" | "exams_list"
   const [activeTab, setActiveTab] = useState("marks_entry");
 
   // Exams State (SWR initialized)
@@ -69,6 +144,11 @@ export default function Exams({ students = [] }) {
   );
   const [selectedSubjectId, setSelectedSubjectId] = useState(() => cachedExamSubjects?.[0]?._id || "");
 
+  // Search, Inline Edit & Delete State
+  const [searchStudent, setSearchStudent] = useState("");
+  const [editingStudentId, setEditingStudentId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
   // Marks Entry State
   const marksCacheKey = `exams:marks:${selectedExamId}:${selectedSectionId}:${selectedSubjectId}`;
   const cachedMarks =
@@ -85,12 +165,9 @@ export default function Exams({ students = [] }) {
   const [reportCardData, setReportCardData] = useState(null);
   const [isLoadingReport, setIsLoadingReport] = useState(false);
 
-  // Modals
+  // Create Exam Modal
   const [createExamModalOpen, setCreateExamModalOpen] = useState(false);
-  const [scheduleSubjectModalOpen, setScheduleSubjectModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Create Exam Form
   const [examForm, setExamForm] = useState({
     name: "",
     termName: "Term 1",
@@ -99,16 +176,7 @@ export default function Exams({ students = [] }) {
     endDate: "",
   });
 
-  // Schedule Subject Form
-  const [subjectForm, setSubjectForm] = useState({
-    classId: "",
-    subjectId: "",
-    date: "",
-    totalMarks: 100,
-    passingMarks: 33,
-  });
-
-  // 1. Fetch Classes and Subjects
+  // 1. Fetch Classes and Subjects (with fallback subjects when DB catalog empty)
   useEffect(() => {
     async function loadMeta() {
       try {
@@ -129,30 +197,83 @@ export default function Exams({ students = [] }) {
           }
         }
 
-        if (subRes.status === "fulfilled" && subRes.value?.data) {
-          const subs = subRes.value.data;
-          setCachedData("exams:subjects", subs);
-          setSubjectsList(subs);
-          if (subs.length > 0) setSelectedSubjectId((prev) => prev || subs[0]._id);
+        const apiSubs =
+          subRes.status === "fulfilled" && Array.isArray(subRes.value?.data)
+            ? subRes.value.data
+            : [];
+        const resolvedSubs =
+          apiSubs.length > 0
+            ? apiSubs
+            : SUBJECTS.map((name, idx) => ({
+                _id: `sub_fallback_${idx}`,
+                name: name === "Math" ? "Mathematics" : name,
+                code: name.slice(0, 3).toUpperCase(),
+                isFallback: true,
+              }));
+        setCachedData("exams:subjects", resolvedSubs);
+        setSubjectsList(resolvedSubs);
+        if (resolvedSubs.length > 0) {
+          setSelectedSubjectId((prev) => prev || resolvedSubs[0]._id);
         }
       } catch (_e) {
-        // Fallback
+        const fallbackSubs = SUBJECTS.map((name, idx) => ({
+          _id: `sub_fallback_${idx}`,
+          name: name === "Math" ? "Mathematics" : name,
+          code: name.slice(0, 3).toUpperCase(),
+          isFallback: true,
+        }));
+        setSubjectsList(fallbackSubs);
+        setSelectedSubjectId((prev) => prev || fallbackSubs[0]._id);
       }
     }
     loadMeta();
   }, []);
 
-  // Update Section when Class changes
+  // Flattened Class · Section selector options
+  const classSectionOptions = useMemo(() => {
+    const opts = [];
+    for (const cls of classesList) {
+      if (cls.sections && cls.sections.length > 0) {
+        for (const sec of cls.sections) {
+          opts.push({
+            value: `${cls._id}::${sec._id}`,
+            classId: cls._id,
+            sectionId: sec._id,
+            className: cls.name,
+            sectionName: sec.name,
+            label: `${cls.name} · Section ${sec.name}`,
+          });
+        }
+      } else {
+        opts.push({
+          value: `${cls._id}::`,
+          classId: cls._id,
+          sectionId: "",
+          className: cls.name,
+          sectionName: "A",
+          label: cls.name,
+        });
+      }
+    }
+    return opts;
+  }, [classesList]);
+
+  const currentClassSectionValue = `${selectedClassId}::${selectedSectionId}`;
   const currentClass = useMemo(
     () => classesList.find((c) => c._id === selectedClassId),
     [classesList, selectedClassId]
   );
-
-  const availableSections = useMemo(
-    () => currentClass?.sections || [],
-    [currentClass]
+  const availableSections = useMemo(() => currentClass?.sections || [], [currentClass]);
+  const currentSection = useMemo(
+    () => availableSections.find((s) => s._id === selectedSectionId),
+    [availableSections, selectedSectionId]
+  );
+  const currentSubject = useMemo(
+    () => subjectsList.find((s) => s._id === selectedSubjectId),
+    [subjectsList, selectedSubjectId]
   );
 
+  // Sync valid section if class changes
   useEffect(() => {
     if (availableSections.length > 0) {
       if (!availableSections.some((s) => s._id === selectedSectionId)) {
@@ -179,20 +300,19 @@ export default function Exams({ students = [] }) {
         setCachedData("exams:list", res.data);
         setExams(res.data);
         if (!selectedExamId) setSelectedExamId(res.data[0]._id);
-      } else if (cached === undefined) {
-        // Mock fallback
+      } else if (cached === undefined || cached.length === 0) {
         const fallback = [
           {
             _id: "mock-exam-1",
-            name: "Mid-Term Examination 2026",
-            termName: "Mid-term",
+            name: "Mid-Term 2026",
+            termName: "Mid-Term",
             status: "marking",
             startDate: "2026-11-15",
             endDate: "2026-11-25",
           },
           {
             _id: "mock-exam-2",
-            name: "Final Term Examination 2026",
+            name: "Final Term 2026",
             termName: "Final",
             status: "scheduled",
             startDate: "2026-12-10",
@@ -219,62 +339,142 @@ export default function Exams({ students = [] }) {
     [exams, selectedExamId]
   );
 
+  const totalMarksMax = marksSheet?.totalMarks || 100;
+  const writtenMax = Math.round(totalMarksMax * 0.8);
+  const oralMax = Math.max(0, totalMarksMax - writtenMax);
+
+  // Helper to enrich records with written/oral breakdown and saved status
+  const enrichMarksRecords = (rawRecords, totalMax = 100) => {
+    return (rawRecords || []).map((r) => {
+      const split = splitTotalIntoWrittenOral(r.marksObtained, totalMax);
+      const writtenMarks =
+        r.writtenMarks !== undefined ? Number(r.writtenMarks) : split.writtenMarks;
+      const oralMarks =
+        r.oralMarks !== undefined ? Number(r.oralMarks) : split.oralMarks;
+      const obtained = r.isAbsent ? 0 : writtenMarks + oralMarks;
+      const pct = Math.round((obtained / totalMax) * 100);
+      return {
+        ...r,
+        writtenMarks,
+        oralMarks,
+        marksObtained: obtained,
+        percentage: pct,
+        grade: r.isAbsent ? "ABS" : computeDetailedGrade(pct),
+        isDirty: false,
+      };
+    });
+  };
+
+  // Build fallback students records when live DB exam/subject isn't configured yet
+  const buildFallbackRecords = () => {
+    const classNameTarget = currentClass?.name || "";
+    const secNameTarget = currentSection?.name || "A";
+
+    let matching = (students || []).filter((s) => {
+      const sCls = s.className || s.class || "";
+      const sSec = s.sectionName || s.section || "A";
+      if (!classNameTarget) return true;
+      return sCls === classNameTarget && sSec === secNameTarget;
+    });
+
+    if (matching.length === 0) {
+      matching = (students || []).filter((s) => {
+        const sCls = s.className || s.class || "";
+        return !classNameTarget || sCls === classNameTarget;
+      });
+    }
+
+    if (matching.length === 0) {
+      matching = (students || []).slice(0, 12);
+    }
+
+    return matching.map((s, idx) => {
+      const written = Math.min(writtenMax, 58 + ((idx * 5) % Math.max(1, writtenMax - 55)));
+      const oral = Math.min(oralMax, 14 + ((idx * 2) % Math.max(1, oralMax - 12)));
+      const total = written + oral;
+      const pct = Math.round((total / totalMarksMax) * 100);
+      return {
+        studentId: s._id || s.id || `stu_${idx}`,
+        name: s.name,
+        admissionNo: s.admissionNo || `ADM-2026-${String(s.rollNo || idx + 101)}`,
+        rollNo: s.rollNo || idx + 1,
+        writtenMarks: written,
+        oralMarks: oral,
+        marksObtained: total,
+        isAbsent: false,
+        remarks: "",
+        percentage: pct,
+        grade: computeDetailedGrade(pct),
+        isPassed: total >= 33,
+        isDirty: false,
+      };
+    });
+  };
+
   // 3. Load Marks Entry Sheet (SWR cached)
-  const loadMarksSheet = async () => {
-    if (!selectedExamId || !selectedSectionId || !selectedSubjectId) return;
+  const loadMarksSheet = async ({ showSpinner = false } = {}) => {
+    if (!selectedExamId || !selectedSubjectId) return;
 
     const cached = getCachedData(marksCacheKey);
-    if (cached !== undefined) {
+    if (cached !== undefined && !showSpinner) {
       setMarksSheet(cached.sheet);
       setMarksRecords(cached.records);
       setIsLoadingMarks(false);
-    } else {
+    } else if (cached === undefined || showSpinner) {
       setIsLoadingMarks(true);
     }
+
     try {
+      if (
+        String(selectedExamId).startsWith("mock-") ||
+        String(selectedSubjectId).startsWith("sub_fallback_") ||
+        !selectedSectionId
+      ) {
+        throw new Error("Fallback demo marks sheet");
+      }
+
       const res = await fetchSectionMarksAPI(
         selectedExamId,
         selectedSectionId,
         selectedSubjectId
       );
 
-      if (res?.data) {
-        setCachedData(marksCacheKey, { sheet: res.data, records: res.data.records || [] });
+      if (res?.data && Array.isArray(res.data.records) && res.data.records.length > 0) {
+        const enriched = enrichMarksRecords(res.data.records, res.data.totalMarks || 100);
+        setCachedData(marksCacheKey, { sheet: res.data, records: enriched });
         setMarksSheet(res.data);
-        setMarksRecords(res.data.records || []);
+        setMarksRecords(enriched);
+      } else {
+        const fallbackRecords = buildFallbackRecords();
+        const fallbackSheet = {
+          exam: {
+            name: selectedExam?.name || "Mid-Term 2026",
+            status: selectedExam?.status || "marking",
+          },
+          totalMarks: 100,
+          passingMarks: 33,
+          canEdit: selectedExam?.status !== "locked" && selectedExam?.status !== "published",
+        };
+        setCachedData(marksCacheKey, { sheet: fallbackSheet, records: fallbackRecords });
+        setMarksSheet(fallbackSheet);
+        setMarksRecords(fallbackRecords);
       }
     } catch (_err) {
-      if (cached !== undefined) return;
-      // Fallback from mock students
-      const fallbackRecords = (students || [])
-        .filter(
-          (s) =>
-            s.class === (currentClass?.name || "Grade 1") &&
-            s.section ===
-              (availableSections.find((sec) => sec._id === selectedSectionId)?.name || "A")
-        )
-        .map((s, idx) => {
-          const score = 75 + (idx % 20);
-          return {
-            studentId: s.id || s._id,
-            name: s.name,
-            admissionNo: `ADM-${s.rollNo}`,
-            rollNo: s.rollNo,
-            marksObtained: score,
-            isAbsent: false,
-            remarks: "",
-            percentage: score,
-            grade: getGradeFromPct(score),
-            isPassed: score >= 33,
-          };
-        });
-
-      setMarksSheet({
-        exam: { name: selectedExam?.name || "Mid-Term", status: selectedExam?.status || "marking" },
+      if (cached !== undefined && !showSpinner) {
+        setIsLoadingMarks(false);
+        return;
+      }
+      const fallbackRecords = buildFallbackRecords();
+      const fallbackSheet = {
+        exam: {
+          name: selectedExam?.name || "Mid-Term 2026",
+          status: selectedExam?.status || "marking",
+        },
         totalMarks: 100,
         passingMarks: 33,
-        canEdit: true,
-      });
+        canEdit: selectedExam?.status !== "locked" && selectedExam?.status !== "published",
+      };
+      setMarksSheet(fallbackSheet);
       setMarksRecords(fallbackRecords);
     } finally {
       setIsLoadingMarks(false);
@@ -282,29 +482,50 @@ export default function Exams({ students = [] }) {
   };
 
   useEffect(() => {
-    if (activeTab === "marks_entry" && selectedExamId && selectedSectionId && selectedSubjectId) {
+    if (activeTab === "marks_entry" && selectedExamId && selectedSubjectId) {
       loadMarksSheet();
     }
-  }, [activeTab, selectedExamId, selectedSectionId, selectedSubjectId]);
+  }, [activeTab, selectedExamId, selectedClassId, selectedSectionId, selectedSubjectId]);
 
-  // Update a single student mark in the table
-  const handleScoreChange = (studentId, val) => {
-    const totalMax = marksSheet?.totalMarks || 100;
-    const num = Math.max(0, Math.min(totalMax, Number(val) || 0));
+  // Filter marks records by search query
+  const filteredRecords = useMemo(() => {
+    const q = searchStudent.trim().toLowerCase();
+    if (!q) return marksRecords;
+    return marksRecords.filter((r) => {
+      return (
+        r.name?.toLowerCase().includes(q) ||
+        r.admissionNo?.toLowerCase().includes(q) ||
+        String(r.rollNo || "").toLowerCase().includes(q)
+      );
+    });
+  }, [marksRecords, searchStudent]);
+
+  // Paginate marks table & exam sessions table
+  const marksPagination = usePagination(filteredRecords, 10);
+  const sessionsPagination = usePagination(exams, 10);
+
+  // Update written or oral marks cleanly
+  const handleComponentMarkChange = (studentId, field, rawVal) => {
+    const cap = field === "writtenMarks" ? writtenMax : oralMax;
+    const numeric = Math.max(0, Math.min(cap, Number(rawVal) || 0));
 
     setMarksRecords((prev) =>
       prev.map((r) => {
-        if (r.studentId === studentId) {
-          const pct = Math.round((num / totalMax) * 100);
-          return {
-            ...r,
-            marksObtained: num,
-            percentage: pct,
-            grade: r.isAbsent ? "ABS" : getGradeFromPct(pct),
-            isPassed: !r.isAbsent && num >= (marksSheet?.passingMarks || 33),
-          };
-        }
-        return r;
+        if (r.studentId !== studentId) return r;
+        const nextWritten = field === "writtenMarks" ? numeric : r.writtenMarks;
+        const nextOral = field === "oralMarks" ? numeric : r.oralMarks;
+        const total = r.isAbsent ? 0 : nextWritten + nextOral;
+        const pct = Math.round((total / totalMarksMax) * 100);
+        return {
+          ...r,
+          writtenMarks: nextWritten,
+          oralMarks: nextOral,
+          marksObtained: total,
+          percentage: pct,
+          grade: r.isAbsent ? "ABS" : computeDetailedGrade(pct),
+          isPassed: !r.isAbsent && total >= (marksSheet?.passingMarks || 33),
+          isDirty: true,
+        };
       })
     );
   };
@@ -312,46 +533,68 @@ export default function Exams({ students = [] }) {
   const handleAbsentToggle = (studentId, isAbsent) => {
     setMarksRecords((prev) =>
       prev.map((r) => {
-        if (r.studentId === studentId) {
-          return {
-            ...r,
-            isAbsent,
-            marksObtained: isAbsent ? 0 : r.marksObtained,
-            grade: isAbsent ? "ABS" : getGradeFromPct(r.percentage),
-            isPassed: !isAbsent && r.marksObtained >= (marksSheet?.passingMarks || 33),
-          };
-        }
-        return r;
+        if (r.studentId !== studentId) return r;
+        const total = isAbsent ? 0 : r.writtenMarks + r.oralMarks;
+        const pct = Math.round((total / totalMarksMax) * 100);
+        return {
+          ...r,
+          isAbsent,
+          marksObtained: total,
+          percentage: pct,
+          grade: isAbsent ? "ABS" : computeDetailedGrade(pct),
+          isPassed: !isAbsent && total >= (marksSheet?.passingMarks || 33),
+          isDirty: true,
+        };
       })
     );
   };
 
-  const handleRemarkChange = (studentId, remarks) => {
-    setMarksRecords((prev) =>
-      prev.map((r) => (r.studentId === studentId ? { ...r, remarks } : r))
-    );
+  // Delete / remove student's mark entry from the sheet
+  const handleConfirmDeleteMark = () => {
+    if (!deleteTarget) return;
+    setMarksRecords((prev) => prev.filter((r) => r.studentId !== deleteTarget.studentId));
+    if (editingStudentId === deleteTarget.studentId) {
+      setEditingStudentId(null);
+    }
+    push(`Removed mark entry for ${deleteTarget.name}.`, "success");
+    setDeleteTarget(null);
   };
 
   // Submit Marks Entry
   const handleSaveMarks = async () => {
     if (!selectedExamId || marksRecords.length === 0) return;
 
+    setEditingStudentId(null);
     setIsSavingMarks(true);
     try {
+      if (
+        String(selectedExamId).startsWith("mock-") ||
+        String(selectedSubjectId).startsWith("sub_fallback_") ||
+        !selectedSectionId
+      ) {
+        const cleaned = marksRecords.map((r) => ({ ...r, isDirty: false }));
+        setMarksRecords(cleaned);
+        setCachedData(marksCacheKey, { sheet: marksSheet, records: cleaned });
+        push("Marks saved successfully!", "success");
+        return;
+      }
+
       const payload = {
         subjectId: selectedSubjectId,
         sectionId: selectedSectionId,
         marks: marksRecords.map((r) => ({
           studentId: r.studentId,
-          marksObtained: r.marksObtained,
-          isAbsent: r.isAbsent,
-          remarks: r.remarks,
+          marksObtained: r.isAbsent ? 0 : r.writtenMarks + r.oralMarks,
+          isAbsent: !!r.isAbsent,
+          remarks: r.remarks || "",
         })),
       };
 
       await enterMarksAPI(selectedExamId, payload);
+      const cleaned = marksRecords.map((r) => ({ ...r, isDirty: false }));
+      setMarksRecords(cleaned);
+      setCachedData(marksCacheKey, { sheet: marksSheet, records: cleaned });
       push("Marks saved successfully!", "success");
-      await loadMarksSheet();
     } catch (err) {
       push(err.message || "Failed to save marks.", "error");
     } finally {
@@ -365,28 +608,33 @@ export default function Exams({ students = [] }) {
 
     setIsLoadingReport(true);
     try {
+      if (String(selectedExamId).startsWith("mock-")) {
+        throw new Error("Mock report card fallback");
+      }
       const res = await fetchStudentReportCardAPI(selectedExamId, selectedStudentId);
       if (res?.data) {
         setReportCardData(res.data);
       }
     } catch (_err) {
-      // Fallback sample report card
       const st = students.find((s) => (s.id || s._id) === selectedStudentId);
       if (st) {
         setReportCardData({
-          exam: { name: selectedExam?.name || "Annual Exam 2026", termName: selectedExam?.termName || "Final" },
+          exam: {
+            name: selectedExam?.name || "Annual Exam 2026",
+            termName: selectedExam?.termName || "Final",
+          },
           student: {
             name: st.name,
-            admissionNo: `ADM-${st.rollNo}`,
+            admissionNo: st.admissionNo || `ADM-2026-${st.rollNo}`,
             rollNo: st.rollNo,
-            className: st.class,
-            sectionName: st.section || "A",
+            className: st.className || st.class,
+            sectionName: st.sectionName || st.section || "A",
             guardianName: st.parentName || "Parent",
           },
           subjects: SUBJECTS.map((sub, i) => {
-            const marks = 75 + (i * 4);
+            const marks = 75 + i * 4;
             return {
-              subjectName: sub,
+              subjectName: sub === "Math" ? "Mathematics" : sub,
               subjectCode: sub.slice(0, 3).toUpperCase(),
               totalMarks: 100,
               passingMarks: 33,
@@ -394,7 +642,7 @@ export default function Exams({ students = [] }) {
               isAbsent: false,
               isPassed: true,
               percentage: marks,
-              grade: getGradeFromPct(marks),
+              grade: computeDetailedGrade(marks),
               remarks: "Very Good",
             };
           }),
@@ -421,7 +669,6 @@ export default function Exams({ students = [] }) {
     }
   }, [activeTab, selectedExamId, selectedStudentId]);
 
-  // Set default student for report cards
   useEffect(() => {
     if (marksRecords.length > 0 && !selectedStudentId) {
       setSelectedStudentId(marksRecords[0].studentId);
@@ -430,7 +677,7 @@ export default function Exams({ students = [] }) {
     }
   }, [marksRecords, students, selectedStudentId]);
 
-  // Submit Create Exam
+  // Create Exam
   const handleCreateExam = async (e) => {
     e.preventDefault();
     if (!examForm.name.trim()) {
@@ -452,7 +699,7 @@ export default function Exams({ students = [] }) {
     }
   };
 
-  // Submit Exam Status Update (Lock / Unlock / Publish)
+  // Exam status updates
   const handleStatusChange = async (examId, newStatus) => {
     try {
       await updateExamAPI(examId, { status: newStatus });
@@ -463,191 +710,235 @@ export default function Exams({ students = [] }) {
     }
   };
 
+  // CustomSelect option lists
+  const examSelectOptions = useMemo(
+    () =>
+      exams.map((ex) => ({
+        value: ex._id,
+        label: ex.name,
+      })),
+    [exams]
+  );
+
+  const subjectSelectOptions = useMemo(
+    () =>
+      subjectsList.map((sub) => ({
+        value: sub._id,
+        label: sub.name,
+      })),
+    [subjectsList]
+  );
+
+  const reportStudentOptions = useMemo(
+    () =>
+      (students || []).map((s) => ({
+        value: s.id || s._id,
+        label: `${s.name} (${s.className || s.class || "Class"} · Roll #${s.rollNo || "—"})`,
+      })),
+    [students]
+  );
+
+  const activeExamStatus = selectedExam?.status || "marking";
+  const statusPillCfg = STATUS_STYLE_MAP[activeExamStatus] || STATUS_STYLE_MAP.marking;
+
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <SectionHeader
-        title="Exams & Report Cards"
-        subtitle="Manage academic examination sessions, enter marks, and generate official student report cards"
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+    <div className="space-y-5">
+      {/* Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs">
+        <button
+          type="button"
+          onClick={() => setActiveTab("marks_entry")}
+          className="font-medium text-slate-400 transition hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+        >
+          Exams &amp; Results
+        </button>
+        <span className="text-slate-300 dark:text-slate-600">/</span>
+        <span className="font-semibold text-slate-600 dark:text-slate-300">
+          {activeTab === "exams_list"
+            ? "Exam Sessions"
+            : activeTab === "report_cards"
+            ? "Report Cards"
+            : "Exams & Report Cards"}
+        </span>
+      </nav>
+
+      {/* Top Header Row */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            Exams &amp; Report Cards
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Manage exams, grading, and student report cards
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {activeTab !== "marks_entry" && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("marks_entry")}
+              className="btn-secondary py-2 px-3.5 text-xs sm:text-sm"
+            >
+              <ClipboardList className="h-4 w-4 text-slate-500" />
+              <span>Marks Entry</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() =>
+              setActiveTab((prev) => (prev === "report_cards" ? "marks_entry" : "report_cards"))
+            }
+            className={`btn-secondary py-2 px-3.5 text-xs sm:text-sm ${
+              activeTab === "report_cards"
+                ? "border-brand-300 bg-brand-50 text-brand-700 dark:border-brand-700 dark:bg-brand-950/60 dark:text-brand-300"
+                : ""
+            }`}
+          >
+            <Award className="h-4 w-4" />
+            <span>Report Cards</span>
+          </button>
+
+          {isAdmin && (
+            <>
               <button
                 type="button"
-                onClick={() => setActiveTab("marks_entry")}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  activeTab === "marks_entry"
-                    ? "bg-white text-brand-700 shadow-sm dark:bg-slate-900 dark:text-brand-300"
-                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                onClick={() =>
+                  setActiveTab((prev) => (prev === "exams_list" ? "marks_entry" : "exams_list"))
+                }
+                className={`btn-secondary py-2 px-3.5 text-xs sm:text-sm ${
+                  activeTab === "exams_list"
+                    ? "border-brand-300 bg-brand-50 text-brand-700 dark:border-brand-700 dark:bg-brand-950/60 dark:text-brand-300"
+                    : ""
                 }`}
               >
-                <ClipboardList className="h-3.5 w-3.5" />
-                <span>Marks Entry</span>
+                <Calendar className="h-4 w-4" />
+                <span>Exam Sessions</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab("report_cards")}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  activeTab === "report_cards"
-                    ? "bg-white text-brand-700 shadow-sm dark:bg-slate-900 dark:text-brand-300"
-                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                }`}
-              >
-                <Award className="h-3.5 w-3.5" />
-                <span>Report Cards</span>
-              </button>
-
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("exams_list")}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    activeTab === "exams_list"
-                      ? "bg-white text-brand-700 shadow-sm dark:bg-slate-900 dark:text-brand-300"
-                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                  }`}
-                >
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>Exam Sessions</span>
-                </button>
-              )}
-            </div>
-
-            {isAdmin && (
               <button
                 type="button"
                 onClick={() => setCreateExamModalOpen(true)}
-                className="btn-primary"
+                className="btn-primary py-2 px-4 text-xs sm:text-sm"
               >
                 <Plus className="h-4 w-4" />
                 <span>Create Exam</span>
               </button>
-            )}
-          </div>
-        }
-      />
+            </>
+          )}
+        </div>
+      </div>
 
       {/* ================= TAB 1: MARKS ENTRY ================= */}
       {activeTab === "marks_entry" && (
-        <div className="space-y-6">
-          {/* Controls Bar */}
+        <div className="space-y-4">
+          {/* Labeled Filter & Actions Controls Card */}
           <div className="card p-4">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Exam:
-                  </label>
-                  <select
-                    value={selectedExamId}
-                    onChange={(e) => setSelectedExamId(e.target.value)}
-                    className="input w-auto min-w-[170px] text-sm font-semibold"
-                  >
-                    {exams.map((ex) => (
-                      <option key={ex._id} value={ex._id}>
-                        {ex.name} ({ex.termName})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Class:
-                  </label>
-                  <select
-                    value={selectedClassId}
-                    onChange={(e) => setSelectedClassId(e.target.value)}
-                    className="input w-auto min-w-[120px] text-sm font-semibold"
-                  >
-                    {classesList.map((c) => (
-                      <option key={c._id} value={c._id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Section:
-                  </label>
-                  <select
-                    value={selectedSectionId}
-                    onChange={(e) => setSelectedSectionId(e.target.value)}
-                    className="input w-auto min-w-[110px] text-sm font-semibold"
-                    disabled={availableSections.length === 0}
-                  >
-                    {availableSections.map((s) => (
-                      <option key={s._id} value={s._id}>
-                        Section {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Subject:
-                  </label>
-                  <select
-                    value={selectedSubjectId}
-                    onChange={(e) => setSelectedSubjectId(e.target.value)}
-                    className="input w-auto min-w-[150px] text-sm font-semibold"
-                  >
-                    {subjectsList.length === 0 ? (
-                      <option value="">No Subjects</option>
-                    ) : (
-                      subjectsList.map((sub) => (
-                        <option key={sub._id} value={sub._id}>
-                          {sub.name} ({sub.code || "SUB"})
-                        </option>
-                      ))
-                    )}
-                  </select>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={loadMarksSheet}
-                  className="btn-ghost p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                  title="Reload Sheet"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                </button>
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+              {/* Exam */}
+              <div className="flex flex-col gap-1.5 lg:w-40 shrink-0">
+                <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Exam
+                </label>
+                <CustomSelect
+                  value={selectedExamId}
+                  onChange={setSelectedExamId}
+                  options={examSelectOptions}
+                  placeholder="Select exam"
+                  size="sm"
+                  ariaLabel="Select exam session"
+                  className="w-full"
+                  buttonClassName="py-2 px-2.5 text-xs whitespace-nowrap"
+                />
               </div>
 
-              {/* Status and Save Actions */}
-              <div className="flex flex-wrap items-center gap-3">
-                {selectedExam && (
-                  <span
-                    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ring-1 capitalize ${
-                      STATUS_COLORS[selectedExam.status] || STATUS_COLORS.scheduled
-                    }`}
-                  >
-                    Status: {selectedExam.status}
+              {/* Class · Section */}
+              <div className="flex flex-col gap-1.5 lg:w-48 shrink-0">
+                <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Class
+                </label>
+                <CustomSelect
+                  value={currentClassSectionValue}
+                  onChange={(val) => {
+                    const found = classSectionOptions.find((o) => o.value === val);
+                    if (found) {
+                      setSelectedClassId(found.classId);
+                      setSelectedSectionId(found.sectionId);
+                    }
+                  }}
+                  options={classSectionOptions}
+                  placeholder="Select class"
+                  size="sm"
+                  ariaLabel="Select class and section"
+                  className="w-full"
+                  buttonClassName="py-2 px-2.5 text-xs whitespace-nowrap"
+                />
+              </div>
+
+              {/* Subject */}
+              <div className="flex flex-col gap-1.5 lg:w-36 shrink-0">
+                <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Subject
+                </label>
+                <CustomSelect
+                  value={selectedSubjectId}
+                  onChange={setSelectedSubjectId}
+                  options={subjectSelectOptions}
+                  placeholder="Select subject"
+                  size="sm"
+                  ariaLabel="Select subject"
+                  className="w-full"
+                  buttonClassName="py-2 px-2.5 text-xs whitespace-nowrap"
+                />
+              </div>
+
+              {/* Status Badge */}
+              <div className="flex flex-col gap-1.5 shrink-0">
+                <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Status
+                </label>
+                <div className="flex h-[36px] items-center">
+                  <span className={`badge ${statusPillCfg.badge}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${statusPillCfg.dot}`} />
+                    {statusPillCfg.label}
                   </span>
-                )}
+                </div>
+              </div>
+
+              {/* Search & Save Marks */}
+              <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-end min-w-0">
+                <div className="flex flex-col gap-1.5 flex-1 min-w-[140px]">
+                  <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Search
+                  </label>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      value={searchStudent}
+                      onChange={(e) => setSearchStudent(e.target.value)}
+                      placeholder="Search student…"
+                      className="input py-2 pl-9 pr-3 text-xs"
+                    />
+                  </div>
+                </div>
 
                 <button
                   type="button"
                   onClick={handleSaveMarks}
                   disabled={
-                    !marksSheet?.canEdit ||
-                    isSavingMarks ||
-                    marksRecords.length === 0
+                    !marksSheet?.canEdit || isSavingMarks || marksRecords.length === 0
                   }
-                  className="btn-primary"
+                  className="btn-primary py-2 px-3.5 text-xs shrink-0 whitespace-nowrap"
                 >
                   {isSavingMarks ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       <span>Saving…</span>
                     </>
                   ) : (
                     <>
-                      <Save className="h-4 w-4" />
+                      <Save className="h-3.5 w-3.5" />
                       <span>Save Marks</span>
                     </>
                   )}
@@ -655,134 +946,322 @@ export default function Exams({ students = [] }) {
               </div>
             </div>
 
-            {/* Locked Warning Banner */}
             {marksSheet && !marksSheet.canEdit && (
-              <div className="mt-4 flex items-center gap-2 rounded-xl bg-purple-50 p-3 text-xs font-medium text-purple-800 ring-1 ring-purple-200">
+              <div className="mt-4 flex items-center gap-2 rounded-xl bg-purple-50 p-3 text-xs font-medium text-purple-800 ring-1 ring-purple-200 dark:bg-purple-950/60 dark:text-purple-200 dark:ring-purple-800">
                 <Lock className="h-4 w-4 shrink-0 text-purple-600" />
                 <span>
-                  Marks Entry Locked: This exam has been locked or published.
-                  Marks cannot be modified. Only administrators can unlock this session.
+                  Marks Entry Locked: This exam has been locked or published. Contact an administrator to unlock before editing.
                 </span>
               </div>
             )}
           </div>
 
-          {/* Marks Entry Table */}
-          {isLoadingMarks ? (
-            <div className="flex flex-col items-center justify-center py-20">
-              <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
-              <p className="mt-3 text-sm text-slate-500">Loading student marks…</p>
+          {/* Student Marks Table Card */}
+          <div className="card overflow-hidden">
+            {/* Table Header Title */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  {currentClass?.name || "Class"} · Section {currentSection?.name || "A"} —{" "}
+                  {currentSubject?.name || "Subject"}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {filteredRecords.length}{" "}
+                  {filteredRecords.length === 1 ? "Student" : "Students"}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => loadMarksSheet({ showSpinner: true })}
+                className="btn-ghost p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                title="Refresh marks sheet"
+                aria-label="Refresh marks sheet"
+              >
+                <RefreshCw className={`h-4 w-4 ${isLoadingMarks ? "animate-spin" : ""}`} />
+              </button>
             </div>
-          ) : marksRecords.length === 0 ? (
-            <div className="card">
+
+            {isLoadingMarks ? (
+              <div className="flex flex-col items-center justify-center py-20">
+                <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
+                <p className="mt-3 text-sm text-slate-500">Loading student marks…</p>
+              </div>
+            ) : filteredRecords.length === 0 ? (
               <EmptyState
                 icon={BookOpen}
                 title="No students found in this section"
-                subtitle="Select another class or section to enter examination marks."
+                subtitle="Select another class or clear the search query to view enrolled students."
               />
-            </div>
-          ) : (
-            <div className="card overflow-hidden">
-              <div className="table-wrap">
-                <table className="table">
-                  <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    <tr>
-                      <th className="px-5 py-3.5">Roll #</th>
-                      <th className="px-5 py-3.5">Student</th>
-                      <th className="px-5 py-3.5 text-center">Absent?</th>
-                      <th className="px-5 py-3.5 text-center">Marks (Max {marksSheet?.totalMarks || 100})</th>
-                      <th className="px-5 py-3.5 text-center">Percentage</th>
-                      <th className="px-5 py-3.5 text-center">Grade</th>
-                      <th className="px-5 py-3.5 text-center">Result</th>
-                      <th className="px-5 py-3.5">Remarks</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {marksRecords.map((r) => (
-                      <tr key={r.studentId} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="px-5 py-4 font-mono text-xs font-bold text-slate-600">
-                          {r.rollNo || "—"}
-                        </td>
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-3">
-                            <Avatar name={r.name} size="sm" />
-                            <div>
-                              <p className="font-semibold text-slate-900">{r.name}</p>
-                              <p className="text-xs font-mono text-slate-400">{r.admissionNo}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-4 text-center">
-                          <input
-                            type="checkbox"
-                            checked={r.isAbsent}
-                            disabled={!marksSheet?.canEdit}
-                            onChange={(e) => handleAbsentToggle(r.studentId, e.target.checked)}
-                            className="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
-                          />
-                        </td>
-                        <td className="px-5 py-4 text-center">
-                          <input
-                            type="number"
-                            min="0"
-                            max={marksSheet?.totalMarks || 100}
-                            disabled={!marksSheet?.canEdit || r.isAbsent}
-                            value={r.isAbsent ? 0 : r.marksObtained}
-                            onChange={(e) => handleScoreChange(r.studentId, e.target.value)}
-                            className="input w-24 text-center font-mono font-bold text-sm mx-auto"
-                          />
-                        </td>
-                        <td className="px-5 py-4 text-center font-mono text-xs font-bold text-slate-700">
-                          {r.isAbsent ? "—" : `${r.percentage}%`}
-                        </td>
-                        <td className="px-5 py-4 text-center">
-                          <span
-                            className={`badge font-bold ${
-                              r.isAbsent
-                                ? "bg-slate-100 text-slate-500"
-                                : gradeColor(r.grade)
-                            }`}
-                          >
-                            {r.grade}
-                          </span>
-                        </td>
-                        <td className="px-5 py-4 text-center">
-                          <span
-                            className={`badge font-semibold ${
-                              r.isAbsent
-                                ? "bg-slate-100 text-slate-500"
-                                : r.isPassed
-                                ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-                                : "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
-                            }`}
-                          >
-                            {r.isAbsent ? "Absent" : r.isPassed ? "Pass" : "Fail"}
-                          </span>
-                        </td>
-                        <td className="px-5 py-4">
-                          <input
-                            type="text"
-                            disabled={!marksSheet?.canEdit}
-                            value={r.remarks}
-                            onChange={(e) => handleRemarkChange(r.studentId, e.target.value)}
-                            placeholder="Optional notes…"
-                            className="input py-1 text-xs"
-                          />
-                        </td>
+            ) : (
+              <>
+                <div className="table-wrap">
+                  <table className="w-full min-w-full text-left text-xs sm:text-sm">
+                    <thead className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+                      <tr>
+                        <th className="whitespace-nowrap px-4 py-3">Roll</th>
+                        <th className="whitespace-nowrap px-4 py-3">Student</th>
+                        <th className="whitespace-nowrap px-4 py-3 text-center">
+                          Written ({writtenMax})
+                        </th>
+                        <th className="whitespace-nowrap px-4 py-3 text-center">
+                          Oral ({oralMax})
+                        </th>
+                        <th className="whitespace-nowrap px-4 py-3 text-center">
+                          Total ({totalMarksMax})
+                        </th>
+                        <th className="whitespace-nowrap px-4 py-3 text-center">Grade</th>
+                        <th className="whitespace-nowrap px-4 py-3 text-center">Status</th>
+                        <th className="whitespace-nowrap px-5 py-3 text-right">Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {marksPagination.paginatedItems.map((r, rowIdx) => {
+                        const isEditingRow = editingStudentId === r.studentId;
+                        const canEditRow = Boolean(marksSheet?.canEdit);
+                        const initials = (r.name || "S")
+                          .split(" ")
+                          .map((p) => p[0])
+                          .slice(0, 2)
+                          .join("")
+                          .toUpperCase();
+
+                        return (
+                          <tr
+                            key={r.studentId}
+                            className={`transition-colors ${
+                              isEditingRow
+                                ? "bg-brand-50/30 dark:bg-brand-950/20"
+                                : "hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
+                            }`}
+                          >
+                            <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
+                              {formatRollNo(
+                                r.rollNo,
+                                (marksPagination.currentPage - 1) * marksPagination.pageSize + rowIdx
+                              )}
+                            </td>
+
+                            <td className="whitespace-nowrap px-4 py-3.5">
+                              <div className="flex items-center gap-3">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-200/80 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                                  {initials}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-semibold text-slate-900 dark:text-white">
+                                    {r.name}
+                                  </span>
+                                  <span className="text-slate-300 dark:text-slate-600">·</span>
+                                  <span className="font-mono text-xs text-slate-400 dark:text-slate-500">
+                                    {r.admissionNo}
+                                  </span>
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* WRITTEN (borderless display — clean underline input only when editing row) */}
+                            <td className="whitespace-nowrap px-4 py-3.5 text-center tabular-nums">
+                              {isEditingRow && canEditRow ? (
+                                <div className="inline-flex items-center gap-1">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max={writtenMax}
+                                    disabled={r.isAbsent}
+                                    value={r.isAbsent ? 0 : r.writtenMarks}
+                                    onChange={(e) =>
+                                      handleComponentMarkChange(
+                                        r.studentId,
+                                        "writtenMarks",
+                                        e.target.value
+                                      )
+                                    }
+                                    aria-label={`Written marks for ${r.name}`}
+                                    className="w-12 border-b-2 border-brand-500 bg-transparent py-0.5 text-center font-mono text-xs sm:text-sm font-bold text-slate-900 focus:outline-none dark:text-white"
+                                  />
+                                  <span className="text-xs text-slate-400">/ {writtenMax}</span>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={!canEditRow}
+                                  onClick={() => canEditRow && setEditingStudentId(r.studentId)}
+                                  className={`font-mono text-xs sm:text-sm tabular-nums ${
+                                    canEditRow ? "cursor-pointer hover:text-brand-600" : ""
+                                  }`}
+                                  title={canEditRow ? "Click to edit written marks" : undefined}
+                                >
+                                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                    {r.isAbsent ? "ABS" : r.writtenMarks}
+                                  </span>
+                                  {!r.isAbsent && (
+                                    <span className="text-slate-400 dark:text-slate-500">
+                                      {" "}
+                                      / {writtenMax}
+                                    </span>
+                                  )}
+                                </button>
+                              )}
+                            </td>
+
+                            {/* ORAL (borderless display — clean underline input only when editing row) */}
+                            <td className="whitespace-nowrap px-4 py-3.5 text-center tabular-nums">
+                              {isEditingRow && canEditRow ? (
+                                <div className="inline-flex items-center gap-1">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max={oralMax}
+                                    disabled={r.isAbsent}
+                                    value={r.isAbsent ? 0 : r.oralMarks}
+                                    onChange={(e) =>
+                                      handleComponentMarkChange(
+                                        r.studentId,
+                                        "oralMarks",
+                                        e.target.value
+                                      )
+                                    }
+                                    aria-label={`Oral marks for ${r.name}`}
+                                    className="w-11 border-b-2 border-brand-500 bg-transparent py-0.5 text-center font-mono text-xs sm:text-sm font-bold text-slate-900 focus:outline-none dark:text-white"
+                                  />
+                                  <span className="text-xs text-slate-400">/ {oralMax}</span>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={!canEditRow}
+                                  onClick={() => canEditRow && setEditingStudentId(r.studentId)}
+                                  className={`font-mono text-xs sm:text-sm tabular-nums ${
+                                    canEditRow ? "cursor-pointer hover:text-brand-600" : ""
+                                  }`}
+                                  title={canEditRow ? "Click to edit oral marks" : undefined}
+                                >
+                                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                    {r.isAbsent ? "ABS" : r.oralMarks}
+                                  </span>
+                                  {!r.isAbsent && (
+                                    <span className="text-slate-400 dark:text-slate-500">
+                                      {" "}
+                                      / {oralMax}
+                                    </span>
+                                  )}
+                                </button>
+                              )}
+                            </td>
+
+                            {/* TOTAL */}
+                            <td className="whitespace-nowrap px-4 py-3.5 text-center font-mono text-xs sm:text-sm tabular-nums">
+                              {r.isAbsent ? (
+                                <span className="font-semibold text-rose-600">ABS</span>
+                              ) : (
+                                <>
+                                  <span className="font-bold text-slate-900 dark:text-white">
+                                    {r.marksObtained}
+                                  </span>
+                                  <span className="text-slate-400 dark:text-slate-500">
+                                    {" "}
+                                    / {totalMarksMax}
+                                  </span>
+                                </>
+                              )}
+                            </td>
+
+                            {/* GRADE */}
+                            <td className="whitespace-nowrap px-4 py-3.5 text-center">
+                              <span className={`badge font-bold ${getGradeBadgeClass(r.grade)}`}>
+                                {r.grade}
+                              </span>
+                            </td>
+
+                            {/* STATUS */}
+                            <td className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold">
+                              {isEditingRow ? (
+                                <label className="inline-flex cursor-pointer items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                                  <input
+                                    type="checkbox"
+                                    checked={r.isAbsent}
+                                    onChange={(e) =>
+                                      handleAbsentToggle(r.studentId, e.target.checked)
+                                    }
+                                    className="h-3.5 w-3.5 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                                  />
+                                  <span>Absent</span>
+                                </label>
+                              ) : r.isAbsent ? (
+                                <span className="text-rose-600 dark:text-rose-400">Absent</span>
+                              ) : r.isDirty ? (
+                                <span className="text-amber-600 dark:text-amber-400">• Unsaved</span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                                  <Check className="h-3.5 w-3.5" />
+                                  Saved
+                                </span>
+                              )}
+                            </td>
+
+                            {/* ACTIONS: Edit + Delete */}
+                            <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                              <div className="inline-flex items-center justify-end gap-2">
+                                {isEditingRow ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingStudentId(null)}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-100 dark:bg-brand-950/60 dark:text-brand-300"
+                                  >
+                                    <Check className="h-3.5 w-3.5" />
+                                    Done
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={!canEditRow}
+                                    onClick={() => setEditingStudentId(r.studentId)}
+                                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-brand-400 dark:hover:bg-brand-950/40"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    Edit
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  disabled={!canEditRow}
+                                  onClick={() => setDeleteTarget(r)}
+                                  title="Delete mark record"
+                                  aria-label={`Delete marks for ${r.name}`}
+                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  Delete
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <Pagination
+                  currentPage={marksPagination.currentPage}
+                  totalPages={marksPagination.totalPages}
+                  totalItems={marksPagination.totalItems}
+                  pageSize={marksPagination.pageSize}
+                  onPageChange={marksPagination.setCurrentPage}
+                  onPageSizeChange={marksPagination.setPageSize}
+                  itemLabel="students"
+                  pageSizeOptions={[5, 10, 25, 50]}
+                />
+              </>
+            )}
+          </div>
         </div>
       )}
 
       {/* ================= TAB 2: REPORT CARDS ================= */}
       {activeTab === "report_cards" && (
         <div className="space-y-6">
-          {/* Controls Bar */}
           <div className="card p-4 no-print">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-3">
@@ -790,40 +1269,35 @@ export default function Exams({ students = [] }) {
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Exam:
                   </label>
-                  <select
+                  <CustomSelect
                     value={selectedExamId}
-                    onChange={(e) => setSelectedExamId(e.target.value)}
-                    className="input w-auto text-sm font-semibold"
-                  >
-                    {exams.map((ex) => (
-                      <option key={ex._id} value={ex._id}>
-                        {ex.name} ({ex.termName})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSelectedExamId}
+                    options={examSelectOptions}
+                    size="sm"
+                    ariaLabel="Select exam for report card"
+                    className="w-52"
+                  />
                 </div>
 
                 <div className="flex items-center gap-2">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Student:
                   </label>
-                  <select
+                  <CustomSelect
                     value={selectedStudentId}
-                    onChange={(e) => setSelectedStudentId(e.target.value)}
-                    className="input w-auto text-sm font-semibold"
-                  >
-                    {(students || []).map((s) => (
-                      <option key={s.id || s._id} value={s.id || s._id}>
-                        {s.name} ({s.class} · Roll #{s.rollNo})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSelectedStudentId}
+                    options={reportStudentOptions}
+                    icon={User}
+                    size="sm"
+                    ariaLabel="Select student for report card"
+                    className="w-64"
+                  />
                 </div>
 
                 <button
                   type="button"
                   onClick={loadReportCard}
-                  className="btn-secondary text-xs"
+                  className="btn-secondary text-xs py-2"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>Refresh</span>
@@ -833,7 +1307,7 @@ export default function Exams({ students = [] }) {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="btn-primary"
+                className="btn-primary py-2"
               >
                 <Printer className="h-4 w-4" />
                 <span>Print Report Card</span>
@@ -841,7 +1315,6 @@ export default function Exams({ students = [] }) {
             </div>
           </div>
 
-          {/* Report Card Document View */}
           {isLoadingReport ? (
             <div className="flex flex-col items-center justify-center py-20">
               <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
@@ -856,8 +1329,10 @@ export default function Exams({ students = [] }) {
               />
             </div>
           ) : (
-            <div className="card p-8 bg-white border border-slate-200 shadow-md font-sans" id="printable-report-card">
-              {/* Report Card Header */}
+            <div
+              className="card pure-white-paper p-8 bg-white border border-slate-200 shadow-md font-sans"
+              id="printable-report-card"
+            >
               <div className="border-b-2 border-slate-900 pb-5 text-center">
                 <h1 className="text-2xl font-black text-slate-900 tracking-tight">
                   SWAT IDEAL ACADEMY
@@ -872,7 +1347,6 @@ export default function Exams({ students = [] }) {
                 </div>
               </div>
 
-              {/* Student Profile Info */}
               <div className="grid grid-cols-2 gap-4 py-5 border-b border-slate-200 text-xs sm:grid-cols-4">
                 <div>
                   <span className="text-slate-400 font-medium">Student Name:</span>
@@ -887,7 +1361,7 @@ export default function Exams({ students = [] }) {
                   </p>
                 </div>
                 <div>
-                  <span className="text-slate-400 font-medium">Class & Section:</span>
+                  <span className="text-slate-400 font-medium">Class &amp; Section:</span>
                   <p className="font-bold text-slate-900 text-sm">
                     {reportCardData.student?.className} - {reportCardData.student?.sectionName}
                   </p>
@@ -900,7 +1374,6 @@ export default function Exams({ students = [] }) {
                 </div>
               </div>
 
-              {/* Subject Breakdown Table */}
               <div className="py-6">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-100 text-slate-700 uppercase font-bold tracking-wider">
@@ -922,7 +1395,9 @@ export default function Exams({ students = [] }) {
                           <span className="text-slate-400 font-normal">({sub.subjectCode})</span>
                         </td>
                         <td className="p-3 text-center font-mono">{sub.totalMarks}</td>
-                        <td className="p-3 text-center font-mono text-slate-500">{sub.passingMarks}</td>
+                        <td className="p-3 text-center font-mono text-slate-500">
+                          {sub.passingMarks}
+                        </td>
                         <td className="p-3 text-center font-mono font-bold text-slate-900">
                           {sub.isAbsent ? "ABS" : sub.marksObtained}
                         </td>
@@ -930,9 +1405,7 @@ export default function Exams({ students = [] }) {
                           {sub.isAbsent ? "—" : `${sub.percentage}%`}
                         </td>
                         <td className="p-3 text-center">
-                          <span className={`font-bold ${gradeColor(sub.grade)}`}>
-                            {sub.grade}
-                          </span>
+                          <span className={`font-bold ${gradeColor(sub.grade)}`}>{sub.grade}</span>
                         </td>
                         <td className="p-3 text-right">
                           <span
@@ -951,7 +1424,6 @@ export default function Exams({ students = [] }) {
                 </table>
               </div>
 
-              {/* Summary Performance Cards */}
               <div className="grid grid-cols-2 gap-4 rounded-2xl bg-slate-50 p-5 border border-slate-200 text-center sm:grid-cols-5">
                 <div>
                   <p className="text-[11px] font-bold uppercase text-slate-400">Total Marks</p>
@@ -967,7 +1439,11 @@ export default function Exams({ students = [] }) {
                 </div>
                 <div>
                   <p className="text-[11px] font-bold uppercase text-slate-400">Overall Grade</p>
-                  <p className={`mt-1 text-lg font-black ${gradeColor(reportCardData.summary?.grade)}`}>
+                  <p
+                    className={`mt-1 text-lg font-black ${gradeColor(
+                      reportCardData.summary?.grade
+                    )}`}
+                  >
                     {reportCardData.summary?.grade} ({reportCardData.summary?.remarks})
                   </p>
                 </div>
@@ -991,10 +1467,9 @@ export default function Exams({ students = [] }) {
                 </div>
               </div>
 
-              {/* Signature Blocks */}
               <div className="mt-14 flex items-end justify-between text-xs text-slate-500 pt-6">
                 <div className="text-center">
-                  <div className="w-36 border-b border-slate-400 mb-2"></div>
+                  <div className="w-36 border-b border-slate-400 mb-2" />
                   <span className="font-semibold text-slate-700">Class Teacher Signature</span>
                 </div>
                 <div className="text-center">
@@ -1003,7 +1478,7 @@ export default function Exams({ students = [] }) {
                   </div>
                 </div>
                 <div className="text-center">
-                  <div className="w-36 border-b border-slate-400 mb-2"></div>
+                  <div className="w-36 border-b border-slate-400 mb-2" />
                   <span className="font-semibold text-slate-700">Principal Signature</span>
                 </div>
               </div>
@@ -1018,8 +1493,10 @@ export default function Exams({ students = [] }) {
           <div className="card p-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-slate-900">Academic Examination Sessions</h3>
-                <p className="text-xs text-slate-500">
+                <h3 className="font-bold text-slate-900 dark:text-white">
+                  Academic Examination Sessions
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Control exam lifecycle: schedule, lock marks entry, and publish report cards
                 </p>
               </div>
@@ -1028,77 +1505,96 @@ export default function Exams({ students = [] }) {
                 onClick={loadExams}
                 className="btn-secondary text-xs"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
+                <RefreshCw className={`h-3.5 w-3.5 ${isLoadingExams ? "animate-spin" : ""}`} />
                 Refresh
               </button>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {exams.map((ex) => (
-              <div key={ex._id} className="card p-5 space-y-4 hover:shadow-cardhover transition">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h4 className="font-bold text-slate-900 text-base">{ex.name}</h4>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Term: <strong>{ex.termName}</strong> ·{" "}
-                      {ex.startDate ? `${ex.startDate} to ${ex.endDate}` : "Dates pending"}
-                    </p>
+            {sessionsPagination.paginatedItems.map((ex) => {
+              const cfg = STATUS_STYLE_MAP[ex.status] || STATUS_STYLE_MAP.scheduled;
+              return (
+                <div key={ex._id} className="card p-5 space-y-4 hover:shadow-cardhover transition">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h4 className="font-bold text-slate-900 text-base dark:text-white">
+                        {ex.name}
+                      </h4>
+                      <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
+                        Term: <strong>{ex.termName}</strong> ·{" "}
+                        {ex.startDate ? `${ex.startDate} to ${ex.endDate}` : "Dates pending"}
+                      </p>
+                    </div>
+                    <span className={`badge ${cfg.badge}`}>
+                      <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
+                      {cfg.label}
+                    </span>
                   </div>
-                  <span className={`badge capitalize ${STATUS_COLORS[ex.status] || STATUS_COLORS.scheduled}`}>
-                    {ex.status}
-                  </span>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    {ex.status !== "locked" && ex.status !== "published" && (
+                      <button
+                        type="button"
+                        onClick={() => handleStatusChange(ex._id, "locked")}
+                        className="btn-secondary text-xs text-purple-700 border-purple-200 hover:bg-purple-50"
+                      >
+                        <Lock className="h-3.5 w-3.5" />
+                        Lock Marks
+                      </button>
+                    )}
+
+                    {ex.status === "locked" && (
+                      <button
+                        type="button"
+                        onClick={() => handleStatusChange(ex._id, "marking")}
+                        className="btn-secondary text-xs text-amber-700 border-amber-200 hover:bg-amber-50"
+                      >
+                        <Unlock className="h-3.5 w-3.5" />
+                        Unlock Marks
+                      </button>
+                    )}
+
+                    {ex.status !== "published" && (
+                      <button
+                        type="button"
+                        onClick={() => handleStatusChange(ex._id, "published")}
+                        className="btn-primary text-xs"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        Publish Results
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedExamId(ex._id);
+                        setActiveTab("marks_entry");
+                      }}
+                      className="btn-ghost text-xs text-brand-600 ml-auto"
+                    >
+                      Open Marks Sheet →
+                    </button>
+                  </div>
                 </div>
-
-                {/* Lifecycle Controls */}
-                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
-                  {ex.status !== "locked" && ex.status !== "published" && (
-                    <button
-                      type="button"
-                      onClick={() => handleStatusChange(ex._id, "locked")}
-                      className="btn-secondary text-xs text-purple-700 border-purple-200 hover:bg-purple-50"
-                    >
-                      <Lock className="h-3.5 w-3.5" />
-                      Lock Marks
-                    </button>
-                  )}
-
-                  {ex.status === "locked" && (
-                    <button
-                      type="button"
-                      onClick={() => handleStatusChange(ex._id, "marking")}
-                      className="btn-secondary text-xs text-amber-700 border-amber-200 hover:bg-amber-50"
-                    >
-                      <Unlock className="h-3.5 w-3.5" />
-                      Unlock Marks
-                    </button>
-                  )}
-
-                  {ex.status !== "published" && (
-                    <button
-                      type="button"
-                      onClick={() => handleStatusChange(ex._id, "published")}
-                      className="btn-primary text-xs"
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                      Publish Results
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedExamId(ex._id);
-                      setActiveTab("marks_entry");
-                    }}
-                    className="btn-ghost text-xs text-brand-600 ml-auto"
-                  >
-                    Open Marks Sheet →
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
+
+          {exams.length > 0 && (
+            <div className="card overflow-hidden">
+              <Pagination
+                currentPage={sessionsPagination.currentPage}
+                totalPages={sessionsPagination.totalPages}
+                totalItems={sessionsPagination.totalItems}
+                pageSize={sessionsPagination.pageSize}
+                onPageChange={sessionsPagination.setCurrentPage}
+                onPageSizeChange={sessionsPagination.setPageSize}
+                itemLabel="sessions"
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -1154,7 +1650,7 @@ export default function Exams({ students = [] }) {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setCreateExamModalOpen(false)}
@@ -1172,6 +1668,39 @@ export default function Exams({ students = [] }) {
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* ================= MODAL: CONFIRM DELETE MARK ENTRY ================= */}
+      <Modal
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Student Mark Record"
+        subtitle={`Remove marks entry for ${deleteTarget?.name}`}
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Are you sure you want to remove the mark entry for{" "}
+            <strong className="text-slate-900 dark:text-white">{deleteTarget?.name}</strong>{" "}
+            ({deleteTarget?.admissionNo}) from this sheet?
+          </p>
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setDeleteTarget(null)}
+              className="btn-secondary text-xs"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmDeleteMark}
+              className="btn bg-rose-600 text-white hover:bg-rose-700 text-xs"
+            >
+              Delete Entry
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );
