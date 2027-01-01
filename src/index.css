@@ -150,9 +150,9 @@ html.dark input:not([type="checkbox"]):not([type="radio"]) {
 }
 
 html.dark .login-card-light input:not([type="checkbox"]):not([type="radio"]) {
-  background-color: #f8fafc !important;
+  background-color: #ffffff !important;
   color: #0f172a !important;
-  border-color: #e2e8f0 !important;
+  border-color: #c9dcf3 !important;
 }
 
 html.dark .login-card-light input::placeholder {
@@ -161,7 +161,7 @@ html.dark .login-card-light input::placeholder {
 
 html.dark .login-card-light input:not([type="checkbox"]):not([type="radio"]):focus {
   background-color: #ffffff !important;
-  border-color: #082b5c !important;
+  border-color: #0e63d6 !important;
 }
 
 html.dark .login-card-light .text-slate-600 {
@@ -475,6 +475,21 @@ html.dark .pure-white-paper tbody tr:hover {
 
   .table tbody tr {
     @apply border-t border-slate-100 transition-colors hover:bg-slate-50/70 dark:border-slate-800 dark:hover:bg-slate-800/50;
+  }
+}
+
+/* Soft edge blending on Auth Background only when viewport aspect ratio differs from 16:9 */
+@media (min-aspect-ratio: 17/9) {
+  .auth-bg-frame {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 3.5%, black 96.5%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, black 3.5%, black 96.5%, transparent 100%);
+  }
+}
+
+@media (max-aspect-ratio: 155/90) {
+  .auth-bg-frame {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 5%, black 95%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, black 5%, black 95%, transparent 100%);
   }
 }
 

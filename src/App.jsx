@@ -24,7 +24,6 @@ import { ROLES } from "./lib/permissions";
 import { STUDENTS } from "./data/mock";
 import { fetchStudentsFromAPI } from "./services/api";
 import { School, Loader2, WifiOff, AlertTriangle, RefreshCw } from "lucide-react";
-import schoolLogo from "./assets/school-logo.png";
 import { useToast } from "./components/Toast";
 
 class AppErrorBoundary extends React.Component {
@@ -292,12 +291,8 @@ function MainApp() {
   if (isLoading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-[#ffffff] p-1 shadow-md ring-1 ring-slate-200">
-          <img
-            src={schoolLogo}
-            alt="Swat Ideal Academy"
-            className="h-full w-full object-contain"
-          />
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-md ring-1 ring-brand-500/30">
+          <School className="h-7 w-7" />
         </div>
         <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
