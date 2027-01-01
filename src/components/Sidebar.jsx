@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/auth-context";
 import { ROLES, hasRouteRole } from "../lib/permissions";
-import schoolLogo from "../assets/school-logo.png";
 
 const ALL_NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, roles: Object.values(ROLES) },
@@ -97,14 +96,10 @@ export default function Sidebar({ active, onNavigate, collapsed, onToggleCollaps
             }`}
         >
           <div
-            className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#ffffff] p-0.5 ring-1 ring-slate-200 shadow-sm transition-all duration-300 hover:scale-105 dark:ring-white/30 ${collapsed ? "h-10 w-10 lg:h-9 lg:w-9" : "h-10 w-10"
+            className={`flex shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm ring-1 ring-brand-500/30 transition-all duration-300 hover:scale-105 ${collapsed ? "h-10 w-10 lg:h-9 lg:w-9" : "h-10 w-10"
               }`}
           >
-            <img
-              src={schoolLogo}
-              alt="Swat Ideal Academy"
-              className="h-full w-full object-contain"
-            />
+            <GraduationCap className="h-5 w-5" />
           </div>
           <div
             className={`min-w-0 overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${collapsed ? "ml-3 lg:ml-0 lg:max-w-0 lg:opacity-0" : "ml-3 max-w-[160px] opacity-100"
