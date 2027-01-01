@@ -1,24 +1,48 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { apiFetch, setAccessToken, setOnTokenExpired } from "./api-client";
 import { clearAllCache, setCacheScope } from "./data-cache";
 
 const AuthContext = createContext(null);
+const API_BASE = import.meta.env.VITE_API_URL || "";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const logoutInFlightRef = useRef(false);
+  const pendingLogoutRequestRef = useRef(null);
 
   const logout = useCallback(async () => {
-    try {
-      await apiFetch("/api/v1/auth/logout", { method: "POST" });
-    } catch (_err) {
-      // Ignore network errors on logout
-    } finally {
-      setAccessToken(null);
-      clearAllCache();
-      setCacheScope("anon");
-      setUser(null);
-    }
+    if (logoutInFlightRef.current) return;
+    logoutInFlightRef.current = true;
+    setIsLoggingOut(true);
+
+    // Clear in-memory auth immediately so no further authenticated requests run
+    setAccessToken(null);
+
+    // Fire server logout in background so slow/cold-start API never delays UI transition
+    const serverLogout =
+      typeof navigator !== "undefined" && navigator.onLine === false
+        ? Promise.resolve()
+        : fetch(`${API_BASE}/api/v1/auth/logout`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            keepalive: true,
+          }).catch(() => {});
+
+    pendingLogoutRequestRef.current = serverLogout.finally(() => {
+      pendingLogoutRequestRef.current = null;
+    });
+
+    // Brief fade-out transition before unmounting workspace to Login screen
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    clearAllCache();
+    setCacheScope("anon");
+    setUser(null);
+    setIsLoggingOut(false);
+    logoutInFlightRef.current = false;
   }, []);
 
   // Set up token expiration callback
@@ -57,6 +81,14 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (identifier, password) => {
+    // Wait briefly if a background logout request is still settling so its cookie clear won't race login
+    if (pendingLogoutRequestRef.current) {
+      await Promise.race([
+        pendingLogoutRequestRef.current,
+        new Promise((resolve) => setTimeout(resolve, 800)),
+      ]);
+    }
+
     const res = await apiFetch("/api/v1/auth/login", {
       method: "POST",
       body: JSON.stringify({ identifier, password }),
@@ -90,6 +122,7 @@ export function AuthProvider({ children }) {
         user,
         isAuthenticated: !!user,
         isLoading,
+        isLoggingOut,
         login,
         logout,
         changePassword,
