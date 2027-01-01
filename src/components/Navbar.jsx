@@ -16,7 +16,7 @@ import { useTheme } from "../lib/theme-context";
 import { can, getRoleLabel } from "../lib/permissions";
 
 export default function Navbar({ onOpenMobile, onNewAdmission, query, onQueryChange, onNavigate }) {
-  const { user, logout } = useAuth();
+  const { user, logout, isLoggingOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -185,14 +185,15 @@ export default function Navbar({ onOpenMobile, onNewAdmission, query, onQueryCha
 
               <button
                 type="button"
+                disabled={isLoggingOut}
                 onClick={() => {
                   setMenuOpen(false);
                   logout();
                 }}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
               >
                 <LogOut className="h-4 w-4" />
-                <span>Sign Out</span>
+                <span>{isLoggingOut ? "Signing out…" : "Sign Out"}</span>
               </button>
             </div>
           )}

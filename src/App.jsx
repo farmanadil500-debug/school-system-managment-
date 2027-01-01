@@ -69,8 +69,8 @@ class AppErrorBoundary extends React.Component {
   }
 }
 
-function MainApp() {
-  const { user, isAuthenticated, isLoading } = useAuth();
+function AuthenticatedWorkspace() {
+  const { isLoggingOut } = useAuth();
   const { push } = useToast();
   const [active, setActive] = useState("dashboard");
   const [collapsed, setCollapsed] = useState(false);
@@ -97,10 +97,8 @@ function MainApp() {
         // Fallback to initial mock state if server is offline
       }
     }
-    if (isAuthenticated) {
-      loadInitialData();
-    }
-  }, [isAuthenticated]);
+    loadInitialData();
+  }, []);
 
   useEffect(() => {
     const handleOffline = () => {
@@ -118,28 +116,6 @@ function MainApp() {
       window.removeEventListener("online", handleOnline);
     };
   }, [push]);
-
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-[#ffffff] p-1 shadow-md ring-1 ring-slate-200">
-          <img
-            src={schoolLogo}
-            alt="Swat Ideal Academy"
-            className="h-full w-full object-contain"
-          />
-        </div>
-        <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
-          <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
-          <span>Loading…</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return <Login />;
-  }
 
   const navigate = (id) => {
     setActive(id);
@@ -270,7 +246,11 @@ function MainApp() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#eef2f6] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div
+      className={`flex h-screen overflow-hidden bg-[#eef2f6] dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-all duration-200 ease-out ${
+        isLoggingOut ? "pointer-events-none opacity-0 scale-[0.99]" : "opacity-100 scale-100"
+      }`}
+    >
       <Sidebar
         active={active === "student-admission" ? "students" : active}
         onNavigate={navigate}
@@ -304,6 +284,34 @@ function MainApp() {
       <ForcePasswordChangeModal />
     </div>
   );
+}
+
+function MainApp() {
+  const { user, isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-[#ffffff] p-1 shadow-md ring-1 ring-slate-200">
+          <img
+            src={schoolLogo}
+            alt="Swat Ideal Academy"
+            className="h-full w-full object-contain"
+          />
+        </div>
+        <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
+          <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
+          <span>Loading…</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Login />;
+  }
+
+  return <AuthenticatedWorkspace key={user?._id || user?.email || "authed"} />;
 }
 
 export default function App() {
